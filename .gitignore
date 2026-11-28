@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env
+!.env.example
+backend/.env
+backend/data/uploads/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+dist/
+*.egg-info/

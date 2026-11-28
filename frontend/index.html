@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description">
+    <title>Datamart Denuncias SJL</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+    <script type="module" src="/js/carga.js"></script>
+    <script type="module" src="/js/dashboard.js"></script>
+    <script type="module" src="/js/proceso.js"></script>
+</head>
+
+<body>
+    <header class="encabezado">
+        <div class="contenedor">
+            <p class="sobrelinea">Grupo 10</p>
+            <h1>Datamart Denuncias SJL</h1>
+            <p class="aviso-ficticio" role="note">
+                Data Mart de Seguridad Ciudadana para el análisis y prevención de delitos en el distrito de San Juan de
+                Lurigancho, Lima - 2026
+            </p>
+        </div>
+    </header>
+
+    <main class="contenedor">
+        <section class="panel" aria-labelledby="titulo-carga">
+            <h2 id="titulo-carga">Cargar archivo de denuncias</h2>
+            <p>
+                Selecciona un archivo CSV con las columnas FECHA, SECTOR,
+                TIPO_DELITO y HORA.
+            </p>
+
+            <p id="upload-status" class="mensaje" role="status" aria-live="polite"></p>
+            <ul id="validation-errors" class="lista-errores" aria-live="polite"></ul>
+            <button id="etl-button" type="button" hidden>
+                Integrar lote validado
+            </button>
+            <div id="preview-container" class="tabla-contenedor" hidden>
+                <h3>Vista previa (máximo 10 filas)</h3>
+                <table id="preview-table">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel proceso" aria-labelledby="titulo-proceso">
+            <h2 id="titulo-proceso">Proceso de carga</h2>
+
+            <ol class="pasos" id="pasos">
+                <li data-paso="fuente" data-estado="pendiente"><span class="icono">📄</span><span>Fuente</span></li>
+                <li data-paso="staging" data-estado="pendiente"><span class="icono">🗂️</span><span>Staging</span></li>
+                <li data-paso="etl" data-estado="pendiente"><span class="icono">⚙️</span><span>ETL</span></li>
+                <li data-paso="datamart" data-estado="pendiente"><span class="icono">🗄️</span><span>DataMart</span>
+                </li>
+            </ol>
+
+            <form id="form-proceso" class="controles-carga">
+                <input id="archivo-proceso" type="file" accept=".csv,text/csv" required>
+                <button id="boton-proceso" type="submit">Iniciar proceso</button>
+            </form>
+
+            <p id="estado-proceso" class="mensaje" role="status" aria-live="polite"></p>
+            <ul id="errores-proceso" class="lista-errores" aria-live="polite"></ul>
+        </section>
+
+        <section class="dashboard" aria-labelledby="titulo-dashboard">
+            <div class="titulo-seccion">
+                <div>
+                    <p class="sobrelinea">Información integrada</p>
+                    <h2 id="titulo-dashboard">Indicadores del datamart</h2>
+                </div>
+                <button id="refresh-dashboard" class="boton-secundario" type="button">
+                    Actualizar indicadores
+                </button>
+            </div>
+            <p id="dashboard-status" class="mensaje" role="status" aria-live="polite"></p>
+            <div class="rejilla-graficos">
+                <article class="panel grafico">
+                    <h3>Total de denuncias</h3>
+                    <canvas id="chart-total" aria-label="Gráfico del total de denuncias"></canvas>
+                </article>
+                <article class="panel grafico">
+                    <h3>Denuncias por sector</h3>
+                    <canvas id="chart-sector" aria-label="Gráfico por sector"></canvas>
+                </article>
+                <article class="panel grafico">
+                    <h3>Denuncias por tipo de delito</h3>
+                    <canvas id="chart-tipo" aria-label="Gráfico por tipo de delito"></canvas>
+                </article>
+                <article class="panel grafico">
+                    <h3>Denuncias por mes</h3>
+                    <canvas id="chart-mes" aria-label="Gráfico por mes"></canvas>
+                </article>
+                <article class="panel grafico">
+                    <h3>Denuncias por hora</h3>
+                    <canvas id="chart-hora" aria-label="Gráfico por hora"></canvas>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="pie">
+        <div class="contenedor">
+            Aplicación personal de aprendizaje. Los datos son ficticios.
+        </div>
+    </footer>
+</body>
+
+</html>

@@ -1,0 +1,351 @@
+:root {
+    color-scheme: light;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #172033;
+    background: #f3f6fb;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+}
+
+.contenedor {
+    width: min(1120px, calc(100% - 2rem));
+    margin-inline: auto;
+}
+
+.encabezado {
+    padding: 2.5rem 0;
+    color: #fff;
+    background: #13385c;
+}
+
+.encabezado h1,
+h2,
+h3,
+p {
+    margin-top: 0;
+}
+
+.encabezado h1 {
+    margin-bottom: 0.75rem;
+    font-size: clamp(2rem, 5vw, 3rem);
+}
+
+.sobrelinea {
+    margin-bottom: 0.5rem;
+    color: #87d6d0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.aviso-ficticio {
+    max-width: 720px;
+    margin-bottom: 0;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid #f4c95d;
+    border-radius: 0.25rem;
+    color: #fff8df;
+    background: rgb(0 0 0 / 16%);
+}
+
+main {
+    padding-block: 2rem 3rem;
+}
+
+.panel {
+    padding: 1.5rem;
+    border: 1px solid #dfe6ef;
+    border-radius: 0.75rem;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(21 42 74 / 5%);
+}
+
+.panel h2,
+.panel h3 {
+    color: #142a47;
+}
+
+label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 650;
+}
+
+.controles-carga,
+.titulo-seccion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+input[type="file"] {
+    min-width: 0;
+    padding: 1rem;
+    width: 90%;
+    border: 1px solid #b9c5d5;
+    border-radius: 0.4rem;
+    background: #fff;
+}
+
+button {
+    padding: 0.7rem 1rem;
+    border: 0;
+    border-radius: 0.4rem;
+    color: #fff;
+    background: #126b70;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #0c555a;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid #f4c95d;
+    outline-offset: 2px;
+}
+
+button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.boton-secundario {
+    color: #123253;
+    background: #e6eef7;
+}
+
+.boton-secundario:hover {
+    background: #d3e1f0;
+}
+
+.mensaje {
+    min-height: 1.5rem;
+    margin-block: 1rem 0;
+    font-weight: 600;
+}
+
+.mensaje[data-tipo="error"],
+.lista-errores {
+    color: #a3212a;
+}
+
+.mensaje[data-tipo="exito"] {
+    color: #17613d;
+}
+
+.lista-errores {
+    padding-left: 1.25rem;
+}
+
+.lista-errores:empty {
+    display: none;
+}
+
+.lista-errores li + li {
+    margin-top: 0.35rem;
+}
+
+.tabla-contenedor {
+    margin-top: 1.5rem;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+th,
+td {
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid #e3e9f1;
+    white-space: nowrap;
+}
+
+th {
+    color: #17314f;
+    background: #f0f5fa;
+}
+
+.dashboard {
+    margin-top: 2.5rem;
+}
+
+.titulo-seccion {
+    margin-bottom: 1rem;
+}
+
+.titulo-seccion h2 {
+    margin-bottom: 0;
+}
+
+.rejilla-graficos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.grafico {
+    min-height: 320px;
+}
+
+.grafico canvas {
+    width: 100%;
+    max-height: 250px;
+}
+
+.pie {
+    padding-block: 1rem;
+    color: #dce8f3;
+    background: #102b50;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 680px) {
+    .controles-carga,
+    .titulo-seccion {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .rejilla-graficos {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .grafico {
+        min-height: 280px;
+    }
+}
+
+#upload-form input[type="file"]::file-selector-button {
+    content: "Seleccionar archivo";
+    margin-right: 0.75rem;
+    padding: 0.6rem 1rem;
+    border: 0;
+    border-radius: 0.4rem;
+    color: #fff;
+    background-color: #126b70;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    animation: pulso-azul 2.4s ease-in-out infinite;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#upload-form input[type="file"]::file-selector-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgb(30 111 217 / 35%);
+}
+
+@keyframes pulso-azul {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgb(30 111 217 / 45%);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgb(30 111 217 / 0%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #upload-form input[type="file"]::file-selector-button {
+        animation: none;
+    }
+}
+
+.proceso .pasos {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 1.5rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pasos li {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 1rem 0.5rem;
+    border: 2px solid #dfe6ef;
+    border-radius: 0.75rem;
+    font-weight: 700;
+    transition: border-color 0.3s ease, background 0.3s ease;
+}
+
+.pasos .icono {
+    font-size: 1.8rem;
+}
+
+.pasos li[data-estado="activo"] {
+    border-color: #1e6fd9;
+    background: #eaf2fe;
+    animation: latir 1.2s ease-in-out infinite;
+}
+
+.pasos li[data-estado="ok"] {
+    border-color: #17613d;
+    background: #e8f6ee;
+}
+
+.pasos li[data-estado="error"] {
+    border-color: #a3212a;
+    background: #fdecec;
+}
+
+@keyframes latir {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+}
+
+.tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.tarjeta {
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: #f0f5fa;
+}
+
+.tarjeta span {
+    display: block;
+    font-size: 0.85rem;
+    text-transform: capitalize;
+}
+
+.tarjeta strong {
+    font-size: 1.6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pasos li[data-estado="activo"] {
+        animation: none;
+    }
+}
+
+@media (max-width: 680px) {
+    .proceso .pasos {
+        flex-direction: column;
+    }
+}

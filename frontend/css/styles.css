@@ -140,7 +140,8 @@ button:hover {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
     outline: 3px solid #f4c95d;
     outline-offset: 2px;
 }
@@ -215,10 +216,36 @@ th {
 
 .titulo-seccion {
     margin-bottom: 1rem;
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
 }
 
 .titulo-seccion h2 {
     margin-bottom: 0;
+}
+
+.filtro-anio {
+    display: grid;
+    gap: 0.35rem;
+    color: #17314f;
+    font-weight: 700;
+}
+
+.filtro-anio select {
+    min-width: 12rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #cbd6e3;
+    border-radius: 0.5rem;
+    background: #fff;
+    color: #17314f;
+    font: inherit;
+}
+
+.rango-anios {
+    margin: -0.25rem 0 1rem;
+    color: #52657b;
 }
 
 .rejilla-graficos {
@@ -327,6 +354,12 @@ th {
 
 .tarjeta strong {
     font-size: 1.6rem;
+}
+
+.tarjeta small {
+    display: block;
+    margin-top: 0.35rem;
+    color: #52657b;
 }
 
 @media (prefers-reduced-motion: reduce) {

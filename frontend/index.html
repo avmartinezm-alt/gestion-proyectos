@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description"
-        content="Estadísticas agregadas ficticias de práctica sobre denuncias en San Juan de Lurigancho durante 2025.">
+        content="Estadísticas agregadas ficticias de práctica sobre denuncias en San Juan de Lurigancho.">
     <title>Datamart Denuncias SJL</title>
     <link rel="stylesheet" href="/css/styles.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
@@ -28,7 +28,10 @@
         <section class="panel" aria-labelledby="titulo-carga">
             <h2 id="titulo-carga">Cargar estadísticas mensuales</h2>
             <p>
-                Ingresa un archivo CSV con las denuncias mensuales, el archivo debe tener las siguientes columnas: <code>mes</code>, <code>modalidad</code>, <code>cantidad</code>.
+                Ingresa un CSV UTF-8 con agregados mensuales por año, mes, distrito y modalidad:
+                <code>ANIO_REGISTRO</code>, <code>MES_REGISTRO</code>,
+                <code>DIST_HECHO</code>, <code>UBIGEO_HECHO</code>,
+                <code>P_MODALIDADES</code> y <code>cantidad</code>.
             </p>
 
             <p id="upload-status" class="mensaje" role="status" aria-live="polite"></p>
@@ -79,33 +82,47 @@
                     <p class="sobrelinea">KPIS</p>
                     <h2 id="titulo-dashboard">Indicadores</h2>
                 </div>
+                <label class="filtro-anio" for="year-filter">
+                    Año
+                    <select id="year-filter">
+                        <option value="">Todos los años</option>
+                    </select>
+                </label>
                 <button id="refresh-dashboard" class="boton-secundario" type="button">
                     Actualizar indicadores
                 </button>
             </div>
             <p id="dashboard-status" class="mensaje" role="status" aria-live="polite"></p>
+            <p id="range-years" class="rango-anios"></p>
             <div class="tarjetas">
                 <article class="tarjeta">
                     <span>Total de denuncias</span>
                     <strong id="kpi-total">—</strong>
+                    <small id="kpi-total-contexto">—</small>
                 </article>
                 <article class="tarjeta">
                     <span>Modalidad principal</span>
                     <strong id="kpi-modalidad-principal">—</strong>
+                    <small id="kpi-modalidad-general">—</small>
                 </article>
                 <article class="tarjeta">
                     <span>Mes con más denuncias</span>
                     <strong id="kpi-mes-maximo">—</strong>
+                    <small id="kpi-mes-general">—</small>
+                </article>
+                <article class="tarjeta">
+                    <span>Año con más denuncias</span>
+                    <strong id="kpi-anio-maximo">—</strong>
                 </article>
             </div>
             <div class="rejilla-graficos">
                 <article class="panel grafico">
-                    <h3>Total de denuncias</h3>
-                    <canvas id="chart-total" aria-label="Gráfico del total de denuncias"></canvas>
+                    <h3>Denuncias por año</h3>
+                    <canvas id="chart-total" aria-label="Gráfico de denuncias por año"></canvas>
                 </article>
                 <article class="panel grafico">
-                    <h3>Tendencia mensual de 2025</h3>
-                    <canvas id="chart-mes" aria-label="Tendencia mensual de denuncias de 2025"></canvas>
+                    <h3>Tendencia mensual</h3>
+                    <canvas id="chart-mes" aria-label="Tendencia mensual de denuncias por año"></canvas>
                 </article>
                 <article class="panel grafico">
                     <h3>Denuncias por modalidad</h3>

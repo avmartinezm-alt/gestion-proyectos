@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.config import UBIGEO_OBJETIVO
 from app.database import get_db
 from app.services.carga import (
     CargaCsvError,
@@ -16,6 +17,7 @@ from app.services.kpis import KPIError, KPIResultado, obtener_kpis
 from app.services.staging import (
     StagingConflictError,
     StagingValidationError,
+    filtrar_filas_por_ubigeo,
     guardar_staging,
 )
 from app.services.validacion import COLUMNAS_OBLIGATORIAS, validar_filas
@@ -75,7 +77,20 @@ def validate_csv(
             detail=str(exc),
         ) from exc
 
-    resultado = validar_filas(carga.filas)
+    columnas = tuple(carga.filas[0]) if carga.filas else ()
+    filas_filtradas, numeros_fila, filas_descartadas = filtrar_filas_por_ubigeo(
+        carga.filas
+    )
+    resultado = validar_filas(
+        filas_filtradas,
+        numeros_fila=numeros_fila,
+        columnas=columnas,
+    )
+    conteos_filtro = {
+        "ubigeo_objetivo": UBIGEO_OBJETIVO,
+        "filas_descartadas_filtro": filas_descartadas,
+        "filas_filtradas": len(filas_filtradas),
+    }
     if not resultado.valido:
         try:
             eliminar_lote(carga.lote_id)
@@ -86,6 +101,7 @@ def validate_csv(
             ) from exc
         return {
             "valido": False,
+            **conteos_filtro,
             "errores": [
                 {"fila": error.fila, "problema": error.problema}
                 for error in resultado.errores
@@ -93,7 +109,13 @@ def validate_csv(
         }
 
     try:
-        filas_guardadas = guardar_staging(session, carga.lote_id, carga.filas)
+        filas_guardadas = guardar_staging(
+            session,
+            carga.lote_id,
+            filas_filtradas,
+            numeros_fila,
+            columnas,
+        )
     except StagingValidationError as exc:
         try:
             eliminar_lote(carga.lote_id)
@@ -104,6 +126,7 @@ def validate_csv(
             ) from cleanup_error
         return {
             "valido": False,
+            **conteos_filtro,
             "errores": [
                 {"fila": error.fila, "problema": error.problema}
                 for error in exc.errores
@@ -123,10 +146,11 @@ def validate_csv(
     return {
         "valido": True,
         "mensaje": "El archivo se validó y guardó correctamente.",
+        **conteos_filtro,
         "filas_validas": filas_guardadas,
         "vista_previa": [
             {columna: fila[columna] for columna in COLUMNAS_OBLIGATORIAS}
-            for fila in carga.filas[:10]
+            for fila in filas_filtradas[:10]
         ],
     }
 
@@ -163,9 +187,12 @@ def run_etl(
 
 
 @router.get("/kpis", tags=["KPIs"])
-def get_kpis(session: Session = Depends(get_db)) -> KPIResultado:
+def get_kpis(
+    anio: int | None = None,
+    session: Session = Depends(get_db),
+) -> KPIResultado:
     try:
-        return obtener_kpis(session)
+        return obtener_kpis(session, anio)
     except KPIError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -179,9 +206,12 @@ def get_kpis(session: Session = Depends(get_db)) -> KPIResultado:
 
 
 @router.get("/dashboard", tags=["Dashboard"])
-def get_dashboard(session: Session = Depends(get_db)) -> KPIResultado:
+def get_dashboard(
+    anio: int | None = None,
+    session: Session = Depends(get_db),
+) -> KPIResultado:
     try:
-        return obtener_kpis(session)
+        return obtener_kpis(session, anio)
     except KPIError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

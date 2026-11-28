@@ -1,4 +1,4 @@
-# Decisiones técnicas: modelo mensual
+# Decisiones técnicas: modelo mensual multi-año
 
 ## Base de datos separada
 
@@ -10,10 +10,20 @@
 
 - **Decisión**: considerar duplicada una combinación de año, mes, UBIGEO y modalidad.
 - **Motivo**: una fila fuente representa una agregación mensual de esa clave.
-- **Decisión**: rechazar cualquier fila cuyo año no sea 2025.
-- **Motivo**: los indicadores y el texto de la interfaz se limitan explícitamente a 2025.
+  Los nombres de distrito no son únicos entre departamentos.
+- **Decisión**: aceptar años enteros entre 2000 y el año actual.
+- **Motivo**: la aplicación puede integrar datos mensuales de varios años.
 - **Decisión**: validar el CSV completo antes de insertar staging.
 - **Motivo**: un error no debe dejar un lote parcialmente persistido.
+- **Decisión**: filtrar primero las filas cuyo UBIGEO no coincide con
+  `UBIGEO_OBJETIVO`; validar y guardar solo las filas retenidas.
+- **Motivo**: la fuente contiene varios distritos, y duplicados externos al UBIGEO objetivo
+  no deben invalidar la carga.
+- **Decisión**: reportar todas las filas duplicadas dentro del UBIGEO objetivo; nunca
+  sumar ni descartar duplicados automáticamente.
+- **Decisión**: identificar el tiempo con `anio * 100 + mes` y mantener unicidad por
+  `(anio, mes)`.
+- **Motivo**: el mismo mes de años distintos debe generar claves de tiempo diferentes.
 
 ## Filtro e idempotencia
 
@@ -26,11 +36,11 @@
 
 ## Datos faltantes
 
-- **Decisión**: exigir datos para los doce meses antes de entregar la tendencia; los
-  meses ausentes y los errores de base se devuelven explícitamente.
+- **Decisión**: construir la tendencia con todos los meses cargados, en orden por año y
+  mes; no sintetizar puntos ausentes.
 - **Motivo**: no inventar ceros ni valores de respaldo para los gráficos.
 
 ## Configuración
 
-Las credenciales permanecen en `backend/.env`; el nombre de la base nueva es
-`datamart_sjl_2025`. Los scripts SQL crean el esquema mensual de forma idempotente.
+Las credenciales permanecen en `backend/.env`; el nombre de la base configurada sigue
+siendo `datamart_sjl_2025`. Los scripts SQL crean el esquema mensual de forma idempotente.

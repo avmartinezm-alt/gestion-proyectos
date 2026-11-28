@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -9,7 +10,7 @@ from sqlalchemy.engine import URL
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(BACKEND_DIR / ".env")
 
-ANIO_OBJETIVO = 2025
+ANIO_MINIMO = 2000
 UBIGEO_OBJETIVO = "150132"
 NOMBRES_MESES = (
     "enero",
@@ -25,6 +26,10 @@ NOMBRES_MESES = (
     "noviembre",
     "diciembre",
 )
+
+
+def obtener_anio_actual() -> int:
+    return date.today().year
 
 
 @dataclass(frozen=True)

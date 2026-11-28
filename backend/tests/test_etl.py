@@ -1,22 +1,54 @@
 import hashlib
 import uuid
+from datetime import date
 
 import pytest
 from sqlalchemy import bindparam, text
 
-from app.config import ANIO_OBJETIVO, UBIGEO_OBJETIVO
+from app.config import UBIGEO_OBJETIVO
 from app.database import SessionLocal
-from app.services.etl import ETLError, ejecutar_etl
+from app.services.etl import ETLError, _obtener_id_tiempo, ejecutar_etl
 from app.services.staging import guardar_staging
+
+
+ANIO_ACTUAL = date.today().year
 
 
 def _nuevo_lote() -> str:
     return hashlib.sha256(uuid.uuid4().bytes).hexdigest()
 
 
-def _fila(mes: int, modalidad: str, cantidad: int, ubigeo: str = UBIGEO_OBJETIVO) -> dict[str, str]:
+class ResultadoVacio:
+    def scalar_one_or_none(self) -> None:
+        return None
+
+    def first(self) -> None:
+        return None
+
+
+class SesionTiempo:
+    def __init__(self) -> None:
+        self.inserciones: list[dict[str, int | str]] = []
+
+    def execute(
+        self,
+        consulta: object,
+        parametros: dict[str, int | str],
+    ) -> ResultadoVacio:
+        if "INSERT INTO dim_tiempo" in str(consulta):
+            self.inserciones.append(parametros)
+        return ResultadoVacio()
+
+
+def _fila(
+    mes: int,
+    modalidad: str,
+    cantidad: int,
+    ubigeo: str = UBIGEO_OBJETIVO,
+    anio: int = ANIO_ACTUAL,
+) -> dict[str, str]:
     return {
-        "ANIO_REGISTRO": str(ANIO_OBJETIVO),
+        "ANIO_REGISTRO": str(anio),
         "MES_REGISTRO": str(mes),
         "DIST_HECHO": "SAN JUAN DE LURIGANCHO",
         "UBIGEO_HECHO": ubigeo,
@@ -25,13 +57,24 @@ def _fila(mes: int, modalidad: str, cantidad: int, ubigeo: str = UBIGEO_OBJETIVO
     }
 
 
-def _preexistencias() -> tuple[set[int], bool]:
+def test_etl_time_ids_include_year_and_month() -> None:
+    session = SesionTiempo()
+
+    assert _obtener_id_tiempo(session, 2024, 1) == 202401
+    assert _obtener_id_tiempo(session, 2025, 1) == 202501
+    assert [row["id_tiempo"] for row in session.inserciones] == [202401, 202501]
+
+
+def _preexistencias(anios: set[int]) -> tuple[set[tuple[int, int]], bool]:
     with SessionLocal() as session:
         meses = set(
             session.execute(
-                text("SELECT mes FROM dim_tiempo WHERE anio = :anio"),
-                {"anio": ANIO_OBJETIVO},
-            ).scalars()
+                text(
+                    "SELECT anio, mes FROM dim_tiempo "
+                    "WHERE anio IN :anios"
+                ).bindparams(bindparam("anios", expanding=True)),
+                {"anios": sorted(anios)},
+            ).tuples()
         )
         ubicacion = session.execute(
             text("SELECT 1 FROM dim_ubicacion WHERE ubigeo = :ubigeo"),
@@ -43,7 +86,7 @@ def _preexistencias() -> tuple[set[int], bool]:
 def _limpiar(
     lotes: list[str],
     modalidades: list[str],
-    meses_nuevos: set[int],
+    meses_nuevos: set[tuple[int, int]],
     ubicacion_nueva: bool,
 ) -> None:
     with SessionLocal.begin() as session:
@@ -73,7 +116,7 @@ def _limpiar(
             ).bindparams(bindparam("modalidades", expanding=True)),
             {"modalidades": modalidades},
         )
-        for mes in meses_nuevos:
+        for anio, mes in meses_nuevos:
             session.execute(
                 text(
                     """
@@ -85,7 +128,7 @@ def _limpiar(
                       )
                     """
                 ),
-                {"anio": ANIO_OBJETIVO, "mes": mes},
+                {"anio": anio, "mes": mes},
             )
         if ubicacion_nueva:
             session.execute(
@@ -104,7 +147,7 @@ def _limpiar(
             )
 
 
-def test_etl_upserts_monthly_facts_and_counts_filtered_rows() -> None:
+def test_etl_upserts_facts_without_confusing_year_months() -> None:
     lote_inicial = _nuevo_lote()
     lote_actualizacion = _nuevo_lote()
     sufijo = uuid.uuid4().hex[:12]
@@ -112,29 +155,43 @@ def test_etl_upserts_monthly_facts_and_counts_filtered_rows() -> None:
     modalidad_extra = f"Prueba extra {sufijo}"
     modalidad_filtrada = f"Prueba filtrada {sufijo}"
     modalidades = [modalidad_base, modalidad_extra, modalidad_filtrada]
-    meses_existentes, ubicacion_existia = _preexistencias()
-    meses_nuevos = set(range(1, 13)) - meses_existentes
+    anio_anterior = ANIO_ACTUAL - 1
+    anios = {anio_anterior, ANIO_ACTUAL}
+    meses_existentes, ubicacion_existia = _preexistencias(anios)
+    meses_candidatos = {
+        (anio, mes)
+        for anio in anios
+        for mes in range(1, 13)
+    }
+    meses_nuevos = meses_candidatos - meses_existentes
 
     filas = [_fila(mes, modalidad_base, mes * 10) for mes in range(1, 13)]
     filas.extend(
         [
             _fila(1, modalidad_extra, 5),
-            _fila(1, modalidad_filtrada, 500, ubigeo="otra-ubicacion"),
+            _fila(
+                2,
+                modalidad_filtrada,
+                500,
+                ubigeo="otra-ubicacion",
+                anio=anio_anterior,
+            ),
+            _fila(1, modalidad_base, 888, anio=anio_anterior),
         ]
     )
     try:
         with SessionLocal() as session:
-            assert guardar_staging(session, lote_inicial, filas) == 14
+            assert guardar_staging(session, lote_inicial, filas) == 15
         with SessionLocal() as session:
             primera = ejecutar_etl(session, lote_inicial)
         with SessionLocal() as session:
             repetida = ejecutar_etl(session, lote_inicial)
 
-        assert primera.filas_insertadas == 13
+        assert primera.filas_insertadas == 14
         assert primera.filas_actualizadas == 0
         assert primera.filas_descartadas_filtro == 1
         assert repetida.filas_insertadas == 0
-        assert repetida.filas_actualizadas == 13
+        assert repetida.filas_actualizadas == 14
         assert repetida.filas_descartadas_filtro == 1
 
         with SessionLocal() as session:
@@ -160,8 +217,8 @@ def test_etl_upserts_monthly_facts_and_counts_filtered_rows() -> None:
                 ).bindparams(bindparam("modalidades", expanding=True)),
                 {"modalidades": [modalidad_base, modalidad_extra]},
             ).scalar_one()
-        assert actualizaciones == ["CARGADO"] * 14
-        assert cantidad_hechos == 13
+        assert actualizaciones == ["CARGADO"] * 15
+        assert cantidad_hechos == 14
 
         with SessionLocal() as session:
             assert guardar_staging(
@@ -176,22 +233,36 @@ def test_etl_upserts_monthly_facts_and_counts_filtered_rows() -> None:
         assert actualizada.filas_descartadas_filtro == 0
 
         with SessionLocal() as session:
-            cantidad = session.execute(
+            cantidades = session.execute(
                 text(
                     """
-                    SELECT hecho.cantidad
+                    SELECT tiempo.anio, hecho.cantidad
                     FROM fact_denuncia_mensual AS hecho
                     JOIN dim_tiempo AS tiempo
                       ON tiempo.id_tiempo = hecho.id_tiempo
                     JOIN dim_modalidad AS modalidad
                       ON modalidad.id_modalidad = hecho.id_modalidad
-                    WHERE tiempo.anio = :anio AND tiempo.mes = 1
-                      AND modalidad.modalidad = :modalidad
+                    WHERE tiempo.mes = 1 AND modalidad.modalidad = :modalidad
+                      AND tiempo.anio IN :anios
                     """
+                ).bindparams(bindparam("anios", expanding=True)),
+                {
+                    "anios": sorted(anios),
+                    "modalidad": modalidad_base,
+                },
+            ).all()
+            tiempo_filtrado = session.execute(
+                text(
+                    "SELECT COUNT(*) FROM dim_tiempo "
+                    "WHERE anio = :anio AND mes = 2"
                 ),
-                {"anio": ANIO_OBJETIVO, "modalidad": modalidad_base},
+                {"anio": anio_anterior},
             ).scalar_one()
-        assert cantidad == 777
+        assert {(int(anio), int(cantidad)) for anio, cantidad in cantidades} == {
+            (ANIO_ACTUAL, 777),
+            (anio_anterior, 888),
+        }
+        assert tiempo_filtrado == 1
     finally:
         _limpiar(
             [lote_inicial, lote_actualizacion],
@@ -204,8 +275,8 @@ def test_etl_upserts_monthly_facts_and_counts_filtered_rows() -> None:
 def test_etl_rolls_back_all_changes_for_corrupt_staging_year() -> None:
     lote_id = _nuevo_lote()
     modalidad = f"Rollback {uuid.uuid4().hex[:12]}"
-    meses_existentes, ubicacion_existia = _preexistencias()
-    meses_nuevos = {1} - meses_existentes
+    meses_existentes, ubicacion_existia = _preexistencias({ANIO_ACTUAL})
+    meses_nuevos = {(ANIO_ACTUAL, 1)} - meses_existentes
     try:
         with SessionLocal() as session:
             assert guardar_staging(
@@ -220,7 +291,7 @@ def test_etl_rolls_back_all_changes_for_corrupt_staging_year() -> None:
                     INSERT INTO staging_denuncias
                         (lote_id, fila_csv, anio, mes, ubigeo, distrito, modalidad, cantidad)
                     VALUES
-                        (:lote_id, 2, 2024, 2, :ubigeo, :distrito, :modalidad, 20)
+                        (:lote_id, 2, 1999, 2, :ubigeo, :distrito, :modalidad, 20)
                     """
                 ),
                 {

@@ -5,7 +5,7 @@ from typing import Mapping
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.config import ANIO_OBJETIVO, NOMBRES_MESES, UBIGEO_OBJETIVO
+from app.config import ANIO_MINIMO, NOMBRES_MESES, UBIGEO_OBJETIVO, obtener_anio_actual
 
 
 FORMATO_LOTE = re.compile(r"[0-9a-f]{64}\Z")
@@ -129,8 +129,12 @@ def _normalizar_fila(fila: Mapping[str, object]) -> tuple[int, int, str, str, st
     except (KeyError, TypeError, ValueError) as exc:
         raise ETLError("Una fila de staging contiene datos inválidos.") from exc
 
-    if anio != ANIO_OBJETIVO:
-        raise ETLError(f"El año de staging debe ser {ANIO_OBJETIVO}.")
+    anio_actual = obtener_anio_actual()
+    if not ANIO_MINIMO <= anio <= anio_actual:
+        raise ETLError(
+            "El año de staging debe estar entre "
+            f"{ANIO_MINIMO} y {anio_actual}."
+        )
     if not 1 <= mes <= 12:
         raise ETLError("El mes de staging debe estar entre 1 y 12.")
     if not ubigeo:
@@ -175,11 +179,11 @@ def ejecutar_etl(session: Session, lote_id: str) -> ResultadoETL:
                 raise ETLError("El lote contiene una fila con estado de staging inválido.")
 
             anio, mes, ubigeo, distrito, modalidad, cantidad = _normalizar_fila(fila)
+            id_tiempo = _obtener_id_tiempo(session, anio, mes)
             if ubigeo != UBIGEO_OBJETIVO:
                 filas_descartadas_filtro += 1
                 continue
 
-            id_tiempo = _obtener_id_tiempo(session, anio, mes)
             id_ubicacion = _obtener_id_ubicacion(session, ubigeo, distrito)
             id_modalidad = _obtener_id_modalidad(session, modalidad)
             clave = {

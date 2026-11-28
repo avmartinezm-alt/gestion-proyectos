@@ -59,7 +59,8 @@ export async function runEtl(loteId) {
     return leerRespuesta(response);
 }
 
-export async function getDashboardData() {
-    const response = await fetch("/dashboard");
+export async function getDashboardData(anio = "") {
+    const consulta = anio ? `?anio=${encodeURIComponent(anio)}` : "";
+    const response = await fetch(`/dashboard${consulta}`);
     return leerRespuesta(response);
 }

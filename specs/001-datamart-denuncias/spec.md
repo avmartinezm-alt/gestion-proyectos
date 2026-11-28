@@ -1,4 +1,4 @@
-# Especificación: Datamart Denuncias SJL 2025
+# Especificación: Datamart Denuncias SJL
 
 **Estado**: Implementación del modelo mensual  
 **Alcance**: Evolución de la aplicación existente; no es un proyecto nuevo.
@@ -20,14 +20,18 @@ Columnas obligatorias:
 
 `DPTO_HECHO_NEW` y `PROV_HECHO` son opcionales y se ignoran.
 
-## Validación y staging
+## Filtro, validación y staging
 
-- Deben existir todas las columnas obligatorias.
-- `ANIO_REGISTRO` debe ser entero y tener el valor 2025.
+- Antes de validar, se conservan solo las filas cuyo `UBIGEO_HECHO` coincide con
+  `UBIGEO_OBJETIVO` (`150132` por defecto).
+- Se informa cuántas filas se descartaron y cuántas quedaron para validar.
+- Deben existir todas las columnas obligatorias en el archivo.
+- `ANIO_REGISTRO` debe ser entero entre 2000 y el año actual, inclusive.
 - `MES_REGISTRO` debe ser entero entre 1 y 12.
 - `cantidad` debe ser entero mayor o igual a cero.
 - `UBIGEO_HECHO` no puede estar vacío.
-- No se permiten combinaciones repetidas de año, mes, UBIGEO y modalidad.
+- No se permiten combinaciones repetidas de año, mes, UBIGEO y modalidad entre las filas
+  filtradas.
 - Se muestran todos los errores con número de fila y motivo; cualquier error impide
   guardar todas las filas en staging.
 
@@ -35,10 +39,12 @@ Columnas obligatorias:
 
 - El UBIGEO objetivo por defecto es `150132`, definido en un único lugar en
   `backend/app/config.py`.
-- Las filas que no coinciden con el filtro permanecen auditables en staging, pero no se
-  integran. La respuesta ETL informa cuántas se descartaron.
+- Las filas que no coinciden con el filtro se descartan antes de validación y no se guardan
+  en staging.
+- `dim_tiempo` contiene una fila por combinación año-mes cargada; `id_tiempo` deriva de
+  ambos valores para que meses de años distintos no colisionen.
 - El ETL inserta o actualiza el hecho usando la clave compuesta de tiempo, ubicación y
-  modalidad. Repetir una carga no crea hechos duplicados.
+  modalidad. Cargar otro año conserva los hechos ya integrados.
 - El nuevo esquema se aloja en `datamart_sjl_2025`; la base anterior no se modifica.
 
 ## Modelo mensual y KPIs
@@ -46,22 +52,26 @@ Columnas obligatorias:
 El modelo estrella contiene `dim_tiempo`, `dim_ubicacion`, `dim_modalidad` y
 `fact_denuncia_mensual`. Los KPI se calculan exclusivamente desde esas tablas:
 
-- total de denuncias;
-- total por cada uno de los doce meses de 2025;
-- total y porcentaje sobre el total por modalidad;
-- modalidad principal;
-- mes con más denuncias.
+- total general y total por año;
+- tendencia mensual cronológica de todos los meses cargados, identificando el año en cada
+  punto;
+- total y porcentaje por modalidad, general o filtrado por año;
+- modalidad principal y mes con más denuncias, para el filtro seleccionado y en general;
+- año con más denuncias.
 
-Si falta un mes o no hay datos para calcular los indicadores, la API responde con error
-explícito, sin completar valores artificialmente.
+El dashboard permite seleccionar un año o todos los años. El rango visible se calcula
+desde los años presentes en la base de datos. Si falta información necesaria o no hay
+datos para calcular los indicadores, la API responde con error explícito, sin completar
+valores artificialmente.
 
 ## Interfaz
 
-La interfaz muestra estadísticas agregadas ficticias de práctica del año 2025, el flujo
+La interfaz mantiene el aviso de datos agregados ficticios, el flujo visual
 Fuente → Staging → ETL → DataMart y los recuentos insertados, actualizados y descartados
 por el filtro. Los indicadores solo se consultan después de que termina el ETL.
-El dashboard presenta el total, la tendencia mensual y la distribución por modalidad;
-no muestra gráficos por hora ni por sector.
+La tendencia siempre muestra todos los años cargados y resalta el año seleccionado;
+los gráficos de modalidad reflejan el filtro actual. No muestra gráficos por hora ni por
+sector.
 
 ## Fuera de alcance
 

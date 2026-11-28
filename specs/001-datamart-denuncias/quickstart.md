@@ -1,4 +1,4 @@
-# Guía rápida: estadísticas mensuales 2025
+# Guía rápida: estadísticas mensuales multi-año
 
 1. Crear un entorno Python e instalar `backend/requirements.txt`.
 2. Completar `backend/.env` con las credenciales MySQL; conservar
@@ -16,20 +16,29 @@ La cabecera debe incluir:
 ANIO_REGISTRO,MES_REGISTRO,DIST_HECHO,UBIGEO_HECHO,P_MODALIDADES,cantidad
 ```
 
-Cada año/mes/UBIGEO/modalidad debe aparecer una sola vez. Para mostrar la tendencia
-completa, la carga debe proporcionar los doce meses de 2025 para la ubicación configurada.
-El filtro inicial `150132` está definido en `backend/app/config.py`; las filas de otros
-UBIGEO se validan, quedan en staging y se cuentan como descartadas por ETL.
+`ANIO_REGISTRO` debe ser entero entre 2000 y el año actual. Antes de validar, se filtran
+las filas al UBIGEO `150132`, configurado en `backend/app/config.py`; las filas restantes
+se validan por año, mes, UBIGEO y modalidad. El proceso informa cuántas filas fueron
+descartadas y cuántas quedaron. Solo estas últimas pueden guardarse en staging.
+La carga puede incluir varios años y meses; el dashboard presenta en orden cronológico
+los meses cargados, sin inventar puntos para los que no haya datos.
 
 ## Comprobaciones
 
-- Una fila no entera, mes fuera de rango, año distinto de 2025, UBIGEO vacío o clave
-  repetida devuelve errores con fila y no se guarda en staging.
+- Los errores en filas del UBIGEO seleccionado (año fuera de rango o no entero, mes fuera
+  de rango, cantidad inválida, UBIGEO vacío o combinación repetida) se devuelven con fila
+  y motivo; no se guarda ninguna fila si hay errores.
+- Los errores y duplicados de otros UBIGEO se descartan antes de validar; no se suman ni se
+  eliminan duplicados dentro del UBIGEO seleccionado.
 - Columnas opcionales `DPTO_HECHO_NEW` y `PROV_HECHO` no se muestran ni se persisten.
 - Después de staging, ejecutar ETL desde el flujo web y confirmar los recuentos insertados,
   actualizados y descartados.
 - Repetir un lote no aumenta el número de hechos; las claves existentes se actualizan.
-- Confirmar los KPI contra `fact_denuncia_mensual`; el dashboard muestra tres gráficos y
-  los resúmenes de total, modalidad principal y mes máximo.
-- Si faltan meses, no hay datos o falla la base, se muestra un error en vez de completar
-  datos con valores de respaldo.
+  Cargar otro año conserva los hechos anteriores y asigna un `id_tiempo` distinto para
+  cada par año-mes.
+- El selector permite ver todos los años o filtrar un año; los totales y modalidades
+  responden al filtro, mientras la tendencia siempre muestra todos los años y resalta el
+  año seleccionado.
+- El rango mostrado se calcula a partir de los años cargados. Si faltan los datos
+  requeridos o falla la base, se muestra un error en vez de completar con valores de
+  respaldo.

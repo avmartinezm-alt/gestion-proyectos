@@ -6,8 +6,8 @@ intacto y no participa en el flujo nuevo.
 ## Staging
 
 `lote_id` es el SHA-256 de los bytes originales del CSV. `fila_csv` identifica el ordinal
-de la fila de datos, empezando en 1. Los opcionales `DPTO_HECHO_NEW` y `PROV_HECHO` no se
-persisten.
+original de la fila de datos, empezando en 1; puede tener saltos porque se filtran filas
+antes de guardar. Los opcionales `DPTO_HECHO_NEW` y `PROV_HECHO` no se persisten.
 
 ```sql
 CREATE TABLE IF NOT EXISTS staging_denuncias (
@@ -75,12 +75,16 @@ CREATE TABLE IF NOT EXISTS fact_denuncia_mensual (
 ## Identidad y transformaciones
 
 - `id_tiempo = anio * 100 + mes`; la clave natural es `(anio, mes)`.
+- Se integra una fila de `dim_tiempo` por cada combinación año-mes presente en staging;
+  repetir una clave reutiliza la fila existente.
 - `dim_ubicacion` se reutiliza por `ubigeo`; `distrito` se conserva como descripción.
 - `dim_modalidad` se reutiliza por el texto normalizado de `P_MODALIDADES`.
 - La clave primaria de `fact_denuncia_mensual` es
   `(id_tiempo, id_ubicacion, id_modalidad)`.
 - Si esa clave existe, ETL actualiza `cantidad`; si no, inserta un hecho.
+- Las cargas de años nuevos agregan sus dimensiones temporales y hechos sin borrar los
+  años ya cargados. `dim_ubicacion` se reutiliza o actualiza por UBIGEO.
 - Todo el lote se integra y se marca `CARGADO` dentro de una transacción.
-- El filtro se aplica en ETL mediante `UBIGEO_OBJETIVO` en
-  `backend/app/config.py`. Las filas excluidas se cuentan y no crean dimensiones ni
-  hechos.
+- `UBIGEO_OBJETIVO` se configura en `backend/app/config.py`. El lote se filtra en la etapa
+  de Staging antes de validar; solo filas del UBIGEO seleccionado se persisten. Se informa
+  el número filtrado y el retenido, y las filas descartadas no crean dimensiones ni hechos.

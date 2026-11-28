@@ -70,13 +70,21 @@ formulario.addEventListener("submit", async (evento) => {
         marcar("staging", "activo");
         mostrarEstado("Validando el lote…");
         const validacion = await validateCsv(carga.lote_id);
+        const resumenFiltro =
+            `Filtro UBIGEO ${validacion.ubigeo_objetivo}: ` +
+            `${validacion.filas_descartadas_filtro} descartadas, ` +
+            `${validacion.filas_filtradas} retenidas.`;
         if (!validacion.valido) {
             marcar("staging", "error");
             mostrarErrores(validacion.errores);
-            mostrarEstado("El archivo tiene errores y no se integró en el datamart.", "error");
+            mostrarEstado(
+                `${resumenFiltro} El archivo tiene errores y no se integró en el datamart.`,
+                "error",
+            );
             return;
         }
         marcar("staging", "ok");
+        mostrarEstado(resumenFiltro, "exito");
 
         // 3. ETL: integrar el lote validado
         pasoActual = "etl";
@@ -98,7 +106,8 @@ formulario.addEventListener("submit", async (evento) => {
         marcar("datamart", "ok");
 
         mostrarEstado(
-            `Proceso completo: ${etl.filas_insertadas} filas insertadas, ` +
+            `Proceso completo. ${resumenFiltro} ` +
+                `${etl.filas_insertadas} filas insertadas, ` +
                 `${etl.filas_actualizadas} actualizadas y ` +
                 `${etl.filas_descartadas_filtro} descartadas por el filtro UBIGEO.`,
             "exito",

@@ -3,9 +3,11 @@ from dataclasses import dataclass
 from typing import Mapping
 
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import ANIO_MINIMO, NOMBRES_MESES, UBIGEO_OBJETIVO, obtener_anio_actual
+from app.services.auditoria import registrar_carga
 
 
 FORMATO_LOTE = re.compile(r"[0-9a-f]{64}\Z")
@@ -151,97 +153,133 @@ def ejecutar_etl(session: Session, lote_id: str) -> ResultadoETL:
     filas_insertadas = 0
     filas_actualizadas = 0
     filas_descartadas_filtro = 0
+    filas_recibidas = 0
 
-    with session.begin():
-        filas_staging = (
-            session.execute(
-                text(
-                    """
-                    SELECT fila_csv, anio, mes, ubigeo, distrito, modalidad, cantidad, estado
-                    FROM staging_denuncias
-                    WHERE lote_id = :lote_id
-                    ORDER BY fila_csv
-                    FOR UPDATE
-                    """
-                ),
-                {"lote_id": lote_id},
-            )
-            .mappings()
-            .all()
-        )
-        if not filas_staging:
-            raise LoteStagingNoEncontrado(
-                "No hay filas de staging para el lote indicado."
-            )
-
-        for fila in filas_staging:
-            if fila["estado"] not in ("VALIDO", "CARGADO"):
-                raise ETLError("El lote contiene una fila con estado de staging inválido.")
-
-            anio, mes, ubigeo, distrito, modalidad, cantidad = _normalizar_fila(fila)
-            id_tiempo = _obtener_id_tiempo(session, anio, mes)
-            if ubigeo != UBIGEO_OBJETIVO:
-                filas_descartadas_filtro += 1
-                continue
-
-            id_ubicacion = _obtener_id_ubicacion(session, ubigeo, distrito)
-            id_modalidad = _obtener_id_modalidad(session, modalidad)
-            clave = {
-                "id_tiempo": id_tiempo,
-                "id_ubicacion": id_ubicacion,
-                "id_modalidad": id_modalidad,
-            }
-            existente = session.execute(
-                text(
-                    """
-                    SELECT cantidad
-                    FROM fact_denuncia_mensual
-                    WHERE id_tiempo = :id_tiempo
-                      AND id_ubicacion = :id_ubicacion
-                      AND id_modalidad = :id_modalidad
-                    FOR UPDATE
-                    """
-                ),
-                clave,
-            ).first()
-            if existente is None:
+    try:
+        with session.begin():
+            filas_staging = (
                 session.execute(
                     text(
                         """
-                        INSERT INTO fact_denuncia_mensual
-                            (id_tiempo, id_ubicacion, id_modalidad, cantidad)
-                        VALUES
-                            (:id_tiempo, :id_ubicacion, :id_modalidad, :cantidad)
+                        SELECT fila_csv, anio, mes, ubigeo, distrito, modalidad, cantidad, estado
+                        FROM staging_denuncias
+                        WHERE lote_id = :lote_id
+                        ORDER BY fila_csv
+                        FOR UPDATE
                         """
                     ),
-                    {**clave, "cantidad": cantidad},
+                    {"lote_id": lote_id},
                 )
-                filas_insertadas += 1
-            else:
-                session.execute(
+                .mappings()
+                .all()
+            )
+            filas_recibidas = len(filas_staging)
+            if not filas_staging:
+                raise LoteStagingNoEncontrado(
+                    "No hay filas de staging para el lote indicado."
+                )
+
+            for fila in filas_staging:
+                if fila["estado"] not in ("VALIDO", "CARGADO"):
+                    raise ETLError(
+                        "El lote contiene una fila con estado de staging inválido."
+                    )
+
+                anio, mes, ubigeo, distrito, modalidad, cantidad = _normalizar_fila(fila)
+                id_tiempo = _obtener_id_tiempo(session, anio, mes)
+                if ubigeo != UBIGEO_OBJETIVO:
+                    filas_descartadas_filtro += 1
+                    continue
+
+                id_ubicacion = _obtener_id_ubicacion(session, ubigeo, distrito)
+                id_modalidad = _obtener_id_modalidad(session, modalidad)
+                clave = {
+                    "id_tiempo": id_tiempo,
+                    "id_ubicacion": id_ubicacion,
+                    "id_modalidad": id_modalidad,
+                }
+                existente = session.execute(
                     text(
                         """
-                        UPDATE fact_denuncia_mensual
-                        SET cantidad = :cantidad
+                        SELECT cantidad
+                        FROM fact_denuncia_mensual
                         WHERE id_tiempo = :id_tiempo
                           AND id_ubicacion = :id_ubicacion
                           AND id_modalidad = :id_modalidad
+                        FOR UPDATE
                         """
                     ),
-                    {**clave, "cantidad": cantidad},
-                )
-                filas_actualizadas += 1
+                    clave,
+                ).first()
+                if existente is None:
+                    session.execute(
+                        text(
+                            """
+                            INSERT INTO fact_denuncia_mensual
+                                (id_tiempo, id_ubicacion, id_modalidad, cantidad)
+                            VALUES
+                                (:id_tiempo, :id_ubicacion, :id_modalidad, :cantidad)
+                            """
+                        ),
+                        {**clave, "cantidad": cantidad},
+                    )
+                    filas_insertadas += 1
+                else:
+                    session.execute(
+                        text(
+                            """
+                            UPDATE fact_denuncia_mensual
+                            SET cantidad = :cantidad
+                            WHERE id_tiempo = :id_tiempo
+                              AND id_ubicacion = :id_ubicacion
+                              AND id_modalidad = :id_modalidad
+                            """
+                        ),
+                        {**clave, "cantidad": cantidad},
+                    )
+                    filas_actualizadas += 1
 
-        session.execute(
-            text(
-                "UPDATE staging_denuncias SET estado = 'CARGADO' "
-                "WHERE lote_id = :lote_id"
-            ),
-            {"lote_id": lote_id},
+            session.execute(
+                text(
+                    "UPDATE staging_denuncias SET estado = 'CARGADO' "
+                    "WHERE lote_id = :lote_id"
+                ),
+                {"lote_id": lote_id},
+            )
+    except Exception as exc:
+        if isinstance(exc, ETLError):
+            mensaje_error = str(exc)
+        elif isinstance(exc, SQLAlchemyError):
+            mensaje_error = f"Error de base de datos en ETL ({type(exc).__name__})."
+        else:
+            mensaje_error = f"Error de ETL ({type(exc).__name__})."
+        registrar_carga(
+            session,
+            nombre_archivo=None,
+            lote_id=lote_id,
+            filas_recibidas=filas_recibidas,
+            filas_descartadas_filtro=filas_descartadas_filtro,
+            filas_insertadas=0,
+            filas_actualizadas=0,
+            estado="error",
+            mensaje=mensaje_error,
         )
+        raise
 
-    return ResultadoETL(
+    resultado = ResultadoETL(
         filas_insertadas=filas_insertadas,
         filas_actualizadas=filas_actualizadas,
         filas_descartadas_filtro=filas_descartadas_filtro,
     )
+    registrar_carga(
+        session,
+        nombre_archivo=None,
+        lote_id=lote_id,
+        filas_recibidas=filas_recibidas,
+        filas_descartadas_filtro=filas_descartadas_filtro,
+        filas_insertadas=filas_insertadas,
+        filas_actualizadas=filas_actualizadas,
+        estado="exito",
+        mensaje=None,
+    )
+    return resultado

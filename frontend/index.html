@@ -4,11 +4,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description">
+    <meta name="description"
+        content="Estadísticas agregadas ficticias de práctica sobre denuncias en San Juan de Lurigancho durante 2025.">
     <title>Datamart Denuncias SJL</title>
     <link rel="stylesheet" href="/css/styles.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-    <script type="module" src="/js/carga.js"></script>
     <script type="module" src="/js/dashboard.js"></script>
     <script type="module" src="/js/proceso.js"></script>
 </head>
@@ -16,21 +16,19 @@
 <body>
     <header class="encabezado">
         <div class="contenedor">
-            <p class="sobrelinea">Grupo 10</p>
+            <p class="sobrelinea">Datamart</p>
             <h1>Datamart Denuncias SJL</h1>
             <p class="aviso-ficticio" role="note">
-                Data Mart de Seguridad Ciudadana para el análisis y prevención de delitos en el distrito de San Juan de
-                Lurigancho, Lima - 2026
+                Data Mart de Seguridad Ciudadana para el análisis y prevención de delitos en el distrito de San Juan de Lurigancho, Lima
             </p>
         </div>
     </header>
 
     <main class="contenedor">
         <section class="panel" aria-labelledby="titulo-carga">
-            <h2 id="titulo-carga">Cargar archivo de denuncias</h2>
+            <h2 id="titulo-carga">Cargar estadísticas mensuales</h2>
             <p>
-                Selecciona un archivo CSV con las columnas FECHA, SECTOR,
-                TIPO_DELITO y HORA.
+                Ingresa un archivo CSV con las denuncias mensuales, el archivo debe tener las siguientes columnas: <code>mes</code>, <code>modalidad</code>, <code>cantidad</code>.
             </p>
 
             <p id="upload-status" class="mensaje" role="status" aria-live="polite"></p>
@@ -59,7 +57,15 @@
             </ol>
 
             <form id="form-proceso" class="controles-carga">
-                <input id="archivo-proceso" type="file" accept=".csv,text/csv" required>
+                <input
+                    id="archivo-proceso"
+                    class="entrada-archivo"
+                    type="file"
+                    accept=".csv,text/csv"
+                    required
+                >
+                <label class="boton-archivo" for="archivo-proceso">Seleccionar archivo CSV</label>
+                <span id="nombre-archivo">Ningún archivo seleccionado</span>
                 <button id="boton-proceso" type="submit">Iniciar proceso</button>
             </form>
 
@@ -70,34 +76,40 @@
         <section class="dashboard" aria-labelledby="titulo-dashboard">
             <div class="titulo-seccion">
                 <div>
-                    <p class="sobrelinea">Información integrada</p>
-                    <h2 id="titulo-dashboard">Indicadores del datamart</h2>
+                    <p class="sobrelinea">KPIS</p>
+                    <h2 id="titulo-dashboard">Indicadores</h2>
                 </div>
                 <button id="refresh-dashboard" class="boton-secundario" type="button">
                     Actualizar indicadores
                 </button>
             </div>
             <p id="dashboard-status" class="mensaje" role="status" aria-live="polite"></p>
+            <div class="tarjetas">
+                <article class="tarjeta">
+                    <span>Total de denuncias</span>
+                    <strong id="kpi-total">—</strong>
+                </article>
+                <article class="tarjeta">
+                    <span>Modalidad principal</span>
+                    <strong id="kpi-modalidad-principal">—</strong>
+                </article>
+                <article class="tarjeta">
+                    <span>Mes con más denuncias</span>
+                    <strong id="kpi-mes-maximo">—</strong>
+                </article>
+            </div>
             <div class="rejilla-graficos">
                 <article class="panel grafico">
                     <h3>Total de denuncias</h3>
                     <canvas id="chart-total" aria-label="Gráfico del total de denuncias"></canvas>
                 </article>
                 <article class="panel grafico">
-                    <h3>Denuncias por sector</h3>
-                    <canvas id="chart-sector" aria-label="Gráfico por sector"></canvas>
+                    <h3>Tendencia mensual de 2025</h3>
+                    <canvas id="chart-mes" aria-label="Tendencia mensual de denuncias de 2025"></canvas>
                 </article>
                 <article class="panel grafico">
-                    <h3>Denuncias por tipo de delito</h3>
-                    <canvas id="chart-tipo" aria-label="Gráfico por tipo de delito"></canvas>
-                </article>
-                <article class="panel grafico">
-                    <h3>Denuncias por mes</h3>
-                    <canvas id="chart-mes" aria-label="Gráfico por mes"></canvas>
-                </article>
-                <article class="panel grafico">
-                    <h3>Denuncias por hora</h3>
-                    <canvas id="chart-hora" aria-label="Gráfico por hora"></canvas>
+                    <h3>Denuncias por modalidad</h3>
+                    <canvas id="chart-modalidad" aria-label="Gráfico de denuncias por modalidad"></canvas>
                 </article>
             </div>
         </section>
@@ -105,7 +117,7 @@
 
     <footer class="pie">
         <div class="contenedor">
-            Aplicación personal de aprendizaje. Los datos son ficticios.
+            Grupo10 - @Todos los derechos reservados - 2026
         </div>
     </footer>
 </body>

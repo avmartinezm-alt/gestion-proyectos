@@ -1,11 +1,13 @@
 import re
-from datetime import date
 from typing import Mapping, Sequence
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.services.validacion import ErrorValidacion, validar_filas
+from app.services.validacion import (
+    ErrorValidacion,
+    validar_filas,
+)
 
 
 FORMATO_LOTE = re.compile(r"[0-9a-f]{64}\Z")
@@ -37,10 +39,12 @@ def guardar_staging(
         {
             "lote_id": lote_id,
             "fila_csv": numero_fila,
-            "fecha": date.fromisoformat(str(fila["FECHA"]).strip()),
-            "sector": str(fila["SECTOR"]),
-            "tipo_delito": str(fila["TIPO_DELITO"]),
-            "hora": int(str(fila["HORA"]).strip()),
+            "anio": int(str(fila["ANIO_REGISTRO"]).strip()),
+            "mes": int(str(fila["MES_REGISTRO"]).strip()),
+            "ubigeo": str(fila["UBIGEO_HECHO"]).strip(),
+            "distrito": str(fila["DIST_HECHO"]).strip(),
+            "modalidad": str(fila["P_MODALIDADES"]).strip(),
+            "cantidad": int(str(fila["cantidad"]).strip()),
         }
         for numero_fila, fila in enumerate(filas, start=1)
     ]
@@ -50,7 +54,7 @@ def guardar_staging(
             session.execute(
                 text(
                     """
-                    SELECT fila_csv, fecha, sector, tipo_delito, hora
+                    SELECT fila_csv, anio, mes, ubigeo, distrito, modalidad, cantidad
                     FROM staging_denuncias
                     WHERE lote_id = :lote_id
                     ORDER BY fila_csv
@@ -66,11 +70,13 @@ def guardar_staging(
             filas_existentes = [
                 {
                     "lote_id": lote_id,
-                    "fila_csv": registro["fila_csv"],
-                    "fecha": registro["fecha"],
-                    "sector": registro["sector"],
-                    "tipo_delito": registro["tipo_delito"],
-                    "hora": registro["hora"],
+                    "fila_csv": int(registro["fila_csv"]),
+                    "anio": int(registro["anio"]),
+                    "mes": int(registro["mes"]),
+                    "ubigeo": str(registro["ubigeo"]),
+                    "distrito": str(registro["distrito"]),
+                    "modalidad": str(registro["modalidad"]),
+                    "cantidad": int(registro["cantidad"]),
                 }
                 for registro in existentes
             ]
@@ -84,9 +90,10 @@ def guardar_staging(
             text(
                 """
                 INSERT INTO staging_denuncias
-                    (lote_id, fila_csv, fecha, sector, tipo_delito, hora)
+                    (lote_id, fila_csv, anio, mes, ubigeo, distrito, modalidad, cantidad)
                 VALUES
-                    (:lote_id, :fila_csv, :fecha, :sector, :tipo_delito, :hora)
+                    (:lote_id, :fila_csv, :anio, :mes, :ubigeo, :distrito,
+                     :modalidad, :cantidad)
                 """
             ),
             filas_preparadas,

@@ -1,26 +1,34 @@
 import pytest
 
-from app.services.validacion import validar_filas
+from app.config import UBIGEO_OBJETIVO
+from app.services.validacion import COLUMNAS_OBLIGATORIAS, ErrorValidacion, validar_filas
 
 
 def fila_valida(**cambios: str) -> dict[str, str]:
     fila = {
-        "FECHA": "2025-02-03",
-        "SECTOR": "Sector Ficticio",
-        "TIPO_DELITO": "Delito Ficticio",
-        "HORA": "8",
+        "ANIO_REGISTRO": "2025",
+        "MES_REGISTRO": "1",
+        "DIST_HECHO": "SAN JUAN DE LURIGANCHO",
+        "UBIGEO_HECHO": UBIGEO_OBJETIVO,
+        "P_MODALIDADES": "Modalidad ficticia",
+        "cantidad": "12",
     }
     fila.update(cambios)
     return fila
 
 
-def test_acepta_fila_valida_y_limites_de_hora() -> None:
-    resultado = validar_filas(
-        [
-            fila_valida(HORA="0"),
-            fila_valida(HORA="23"),
-        ]
-    )
+def test_acepta_fila_mensual_y_ignora_columnas_opcionales() -> None:
+    filas = [
+        fila_valida(
+            MES_REGISTRO="1",
+            cantidad="0",
+            DPTO_HECHO_NEW="LIMA",
+            PROV_HECHO="LIMA",
+        ),
+        fila_valida(MES_REGISTRO="12", P_MODALIDADES="Otra modalidad"),
+    ]
+
+    resultado = validar_filas(filas)
 
     assert resultado.valido
     assert resultado.errores == []
@@ -29,16 +37,17 @@ def test_acepta_fila_valida_y_limites_de_hora() -> None:
 @pytest.mark.parametrize(
     ("cambios", "fragmento"),
     [
-        ({"FECHA": "2025-2-03"}, "FECHA"),
-        ({"FECHA": "2025-02-30"}, "FECHA"),
-        ({"HORA": "-1"}, "entre 0 y 23"),
-        ({"HORA": "24"}, "entre 0 y 23"),
-        ({"HORA": "8.0"}, "número entero"),
-        ({"SECTOR": "   "}, "SECTOR"),
-        ({"TIPO_DELITO": ""}, "TIPO_DELITO"),
+        ({"ANIO_REGISTRO": "2025.0"}, "ANIO_REGISTRO debe ser un número entero"),
+        ({"ANIO_REGISTRO": "2024"}, "ANIO_REGISTRO debe ser 2025"),
+        ({"MES_REGISTRO": "1.0"}, "MES_REGISTRO debe ser un entero"),
+        ({"MES_REGISTRO": "0"}, "MES_REGISTRO debe ser un entero"),
+        ({"MES_REGISTRO": "13"}, "MES_REGISTRO debe ser un entero"),
+        ({"cantidad": "2.5"}, "cantidad debe ser un entero"),
+        ({"cantidad": "-1"}, "cantidad debe ser un entero"),
+        ({"UBIGEO_HECHO": "  "}, "UBIGEO_HECHO no puede estar vacío"),
     ],
 )
-def test_rechaza_valores_invalidos(
+def test_rechaza_valores_mensuales_invalidos(
     cambios: dict[str, str],
     fragmento: str,
 ) -> None:
@@ -49,28 +58,51 @@ def test_rechaza_valores_invalidos(
     assert any(fragmento in error.problema for error in resultado.errores)
 
 
-def test_informa_columnas_obligatorias_faltantes_en_la_cabecera() -> None:
-    resultado = validar_filas(
-        [{"FECHA": "2025-02-03", "HORA": "8"}]
-    )
+def test_informa_todas_las_columnas_obligatorias_faltantes() -> None:
+    resultado = validar_filas([{"ANIO_REGISTRO": "2025"}])
 
     assert not resultado.valido
-    assert resultado.errores[0].fila == 1
-    assert "SECTOR" in resultado.errores[0].problema
-    assert "TIPO_DELITO" in resultado.errores[0].problema
+    assert {error.fila for error in resultado.errores} == {1}
+    assert len(resultado.errores) == len(COLUMNAS_OBLIGATORIAS) - 1
+    assert all("columna obligatoria" in error.problema for error in resultado.errores)
 
 
-def test_reporta_todos_los_problemas_con_numero_de_fila() -> None:
+def test_reporta_todos_los_problemas_de_una_fila() -> None:
     resultado = validar_filas(
         [
             fila_valida(),
-            fila_valida(FECHA="fecha-mala", HORA="nueve", SECTOR="", TIPO_DELITO=" "),
+            fila_valida(
+                ANIO_REGISTRO="2024",
+                MES_REGISTRO="13",
+                UBIGEO_HECHO="",
+                cantidad="-1",
+            ),
         ]
     )
 
     assert not resultado.valido
     assert len(resultado.errores) == 4
     assert {error.fila for error in resultado.errores} == {3}
+
+
+def test_rechaza_combinaciones_de_mes_distrito_y_modalidad_repetidas() -> None:
+    resultado = validar_filas(
+        [
+            fila_valida(),
+            fila_valida(cantidad="99"),
+        ]
+    )
+
+    assert not resultado.valido
+    assert resultado.errores == [
+        ErrorValidacion(
+            fila=3,
+            problema=(
+                "La combinación de mes, distrito y modalidad está duplicada "
+                "(también aparece en la fila 2)."
+            ),
+        )
+    ]
 
 
 def test_rechaza_una_lista_sin_filas() -> None:

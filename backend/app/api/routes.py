@@ -18,7 +18,7 @@ from app.services.staging import (
     StagingValidationError,
     guardar_staging,
 )
-from app.services.validacion import validar_filas
+from app.services.validacion import COLUMNAS_OBLIGATORIAS, validar_filas
 
 
 router = APIRouter()
@@ -95,6 +95,13 @@ def validate_csv(
     try:
         filas_guardadas = guardar_staging(session, carga.lote_id, carga.filas)
     except StagingValidationError as exc:
+        try:
+            eliminar_lote(carga.lote_id)
+        except CargaCsvError as cleanup_error:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=str(cleanup_error),
+            ) from cleanup_error
         return {
             "valido": False,
             "errores": [
@@ -117,7 +124,10 @@ def validate_csv(
         "valido": True,
         "mensaje": "El archivo se validó y guardó correctamente.",
         "filas_validas": filas_guardadas,
-        "vista_previa": carga.filas[:10],
+        "vista_previa": [
+            {columna: fila[columna] for columna in COLUMNAS_OBLIGATORIAS}
+            for fila in carga.filas[:10]
+        ],
     }
 
 
@@ -147,10 +157,8 @@ def run_etl(
     return {
         "mensaje": "La integración ETL terminó correctamente.",
         "filas_insertadas": resultado.filas_insertadas,
-        "filas_reutilizadas": resultado.filas_reutilizadas,
-        "dimensiones_tiempo_nuevas": resultado.dimensiones_tiempo_nuevas,
-        "dimensiones_ubicacion_nuevas": resultado.dimensiones_ubicacion_nuevas,
-        "dimensiones_tipo_delito_nuevas": resultado.dimensiones_tipo_delito_nuevas,
+        "filas_actualizadas": resultado.filas_actualizadas,
+        "filas_descartadas_filtro": resultado.filas_descartadas_filtro,
     }
 
 

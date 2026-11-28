@@ -1,43 +1,36 @@
-# Investigación técnica
+# Decisiones técnicas: modelo mensual
 
-## Carga y validación de CSV
+## Base de datos separada
 
-- **Decisión**: Leer el archivo con pandas y conservar el número de fila de datos.
-- **Rationale**: pandas facilita detectar columnas y tipos.
-- **Alternativa considerada**: módulo CSV estándar, descartado por duplicar validaciones.
+- **Decisión**: usar `datamart_sjl_2025` y dejar `datamart2` intacta.
+- **Motivo**: el modelo anterior contiene hechos individuales y dimensiones incompatibles
+  con el nuevo grano mensual.
 
-## Persistencia de staging
+## Grano e integridad
 
-- **Decisión**: Crear `staging_denuncias` con el SHA-256 del archivo como `lote_id`,
-  `fila_csv`, estado y datos normalizados.
-- **Rationale**: Permite auditar cargas y evita procesar lotes inválidos.
-- **Alternativa considerada**: staging únicamente en memoria, descartado por perder trazabilidad.
+- **Decisión**: considerar duplicada una combinación de año, mes, UBIGEO y modalidad.
+- **Motivo**: una fila fuente representa una agregación mensual de esa clave.
+- **Decisión**: rechazar cualquier fila cuyo año no sea 2025.
+- **Motivo**: los indicadores y el texto de la interfaz se limitan explícitamente a 2025.
+- **Decisión**: validar el CSV completo antes de insertar staging.
+- **Motivo**: un error no debe dejar un lote parcialmente persistido.
 
-## Modelo analítico
+## Filtro e idempotencia
 
-- **Decisión**: Mantener las tablas existentes y adaptar nombres exactos tras inspeccionar DDL.
-- **Rationale**: Reutiliza el esquema ya creado.
-- **Alternativa considerada**: recrear las tablas, descartada por indicar que ya existen.
-
-## Idempotencia
-
-- **Decisión**: Usar el SHA-256 de los bytes del archivo como `lote_id`, `fila_csv` como
-  segunda parte de la identidad y una clave única en staging. Como `fact_denuncia` no guarda
-  esa identidad, mantener la relación en `etl_denuncia_origen` con clave primaria
-  `(lote_id, fila_csv)` y FK a `fact_denuncia.id_denuncia`. Reutilizar dimensiones por clave
-  natural.
-- **Rationale**: Permite reejecutar o volver a subir el mismo archivo sin duplicar hechos,
-  manteniendo intactas las tablas existentes.
-- **Alternativa considerada**: añadir clave de lote a `fact_denuncia` o borrar y recargar
-  hechos; se descartan para no alterar el modelo existente ni eliminar datos.
-
-## Configuración
-
-- **Decisión**: Leer `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME` desde `.env`;
-  el valor local de `DB_NAME` será `datamart2`.
-- **Rationale**: Cumple la constitución.
+- **Decisión**: mantener `UBIGEO_OBJETIVO` en `backend/app/config.py`, con el valor
+  inicial `150132`.
+- **Motivo**: cambiar la ubicación no requiere modificar la lógica ETL.
+- **Decisión**: usar la clave primaria compuesta del hecho para insertar o actualizar.
+- **Motivo**: repetir o volver a cargar un mes no crea una fila duplicada; el ETL informa
+  inserciones, actualizaciones y filas descartadas por el filtro.
 
 ## Datos faltantes
 
-- **Decisión**: Mostrar error explícito. No usar ceros, promedios ni datos ficticios como respaldo.
-- **Rationale**: Cumple la regla constitucional y evita resultados engañosos.
+- **Decisión**: exigir datos para los doce meses antes de entregar la tendencia; los
+  meses ausentes y los errores de base se devuelven explícitamente.
+- **Motivo**: no inventar ceros ni valores de respaldo para los gráficos.
+
+## Configuración
+
+Las credenciales permanecen en `backend/.env`; el nombre de la base nueva es
+`datamart_sjl_2025`. Los scripts SQL crean el esquema mensual de forma idempotente.

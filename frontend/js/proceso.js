@@ -1,14 +1,20 @@
-import { getDashboardData, runEtl, uploadCsv, validateCsv } from "./api.js";
+import { runEtl, uploadCsv, validateCsv } from "./api.js";
+import { actualizarDashboard } from "./dashboard.js";
 
 const formulario = document.querySelector("#form-proceso");
 const entrada = document.querySelector("#archivo-proceso");
 const boton = document.querySelector("#boton-proceso");
+const nombreArchivo = document.querySelector("#nombre-archivo");
 const estado = document.querySelector("#estado-proceso");
 const listaErrores = document.querySelector("#errores-proceso");
 const seccionDashboard = document.querySelector(".dashboard");
 
 // Los indicadores solo aparecen cuando el proceso termina
 seccionDashboard.hidden = true;
+
+entrada.addEventListener("change", () => {
+    nombreArchivo.textContent = entrada.files[0]?.name ?? "Ningún archivo seleccionado";
+});
 
 function marcar(paso, valor) {
     document.querySelector(`#pasos li[data-paso="${paso}"]`).dataset.estado = valor;
@@ -79,17 +85,22 @@ formulario.addEventListener("submit", async (evento) => {
         const etl = await runEtl(carga.lote_id);
         marcar("etl", "ok");
 
-        // 4. DataMart: confirmar que la base responde y mostrar indicadores
+        // 4. DataMart: consultar los indicadores después de completar el ETL
         pasoActual = "datamart";
         marcar("datamart", "activo");
-        mostrarEstado("Confirmando datos en el datamart…");
-        await getDashboardData();
+        mostrarEstado("Consultando el datamart mensual…");
+        seccionDashboard.hidden = false;
+        const dashboardActualizado = await actualizarDashboard();
+        if (!dashboardActualizado) {
+            marcar("datamart", "error");
+            throw new Error("No se pudieron cargar los indicadores desde la base de datos.");
+        }
         marcar("datamart", "ok");
 
-        seccionDashboard.hidden = false;
-        document.dispatchEvent(new CustomEvent("datamart:actualizar"));
         mostrarEstado(
-            `Proceso completo: ${etl.filas_insertadas} denuncias nuevas; ${etl.filas_reutilizadas} ya estaban integradas.`,
+            `Proceso completo: ${etl.filas_insertadas} filas insertadas, ` +
+                `${etl.filas_actualizadas} actualizadas y ` +
+                `${etl.filas_descartadas_filtro} descartadas por el filtro UBIGEO.`,
             "exito",
         );
     } catch (error) {

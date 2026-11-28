@@ -10,7 +10,9 @@ FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
 app = FastAPI(
     title="Datamart Denuncias SJL",
-    description="Aplicación personal de aprendizaje con datos ficticios.",
+    description=(
+        "Aplicación personal de aprendizaje con estadísticas agregadas ficticias de 2025."
+    ),
     version="0.1.0",
 )
 app.include_router(router)

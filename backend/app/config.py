@@ -9,6 +9,23 @@ from sqlalchemy.engine import URL
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(BACKEND_DIR / ".env")
 
+ANIO_OBJETIVO = 2025
+UBIGEO_OBJETIVO = "150132"
+NOMBRES_MESES = (
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+)
+
 
 @dataclass(frozen=True)
 class Settings:

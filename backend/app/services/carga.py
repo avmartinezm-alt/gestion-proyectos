@@ -7,6 +7,8 @@ from pathlib import Path
 import pandas as pd
 from pandas.errors import EmptyDataError, ParserError
 
+from app.services.validacion import COLUMNAS_OBLIGATORIAS
+
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 UPLOADS_DIR = BACKEND_DIR / "data" / "uploads"
@@ -64,10 +66,19 @@ def cargar_csv(contenido: bytes, nombre_archivo: str) -> CargaCsv:
     except OSError as exc:
         raise CargaCsvError("No se pudo guardar temporalmente el archivo CSV.") from exc
 
+    filas_originales = tabla.to_dict(orient="records")
+    filas = [
+        {
+            columna: fila[columna]
+            for columna in COLUMNAS_OBLIGATORIAS
+            if columna in fila
+        }
+        for fila in filas_originales
+    ]
     return CargaCsv(
         lote_id=lote_id,
         nombre_archivo=nombre_limpio,
-        filas=tabla.to_dict(orient="records"),
+        filas=filas,
     )
 
 

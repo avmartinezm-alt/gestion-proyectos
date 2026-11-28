@@ -2,6 +2,11 @@ import { getDashboardData } from "./api.js";
 
 const estadoDashboard = document.querySelector("#dashboard-status");
 const botonActualizar = document.querySelector("#refresh-dashboard");
+const valoresKPI = {
+    total: document.querySelector("#kpi-total"),
+    modalidad: document.querySelector("#kpi-modalidad-principal"),
+    mes: document.querySelector("#kpi-mes-maximo"),
+};
 let graficos = [];
 
 function mostrarEstado(mensaje, tipo = "") {
@@ -14,15 +19,47 @@ function mostrarEstado(mensaje, tipo = "") {
 }
 
 function validarDatos(datos) {
-    const listas = ["por_sector", "por_tipo_delito", "por_mes", "por_hora"];
-    if (!Number.isInteger(datos.total_denuncias) || datos.total_denuncias <= 0) {
-        throw new Error("La respuesta no incluye un total de denuncias válido.");
+    if (datos.anio !== 2025) {
+        throw new Error("La respuesta no corresponde al año 2025.");
     }
-
-    for (const nombre of listas) {
-        if (!Array.isArray(datos[nombre]) || datos[nombre].length === 0) {
-            throw new Error(`La respuesta no incluye datos para ${nombre}.`);
+    if (!Number.isInteger(datos.total_denuncias) || datos.total_denuncias <= 0) {
+        throw new Error("No hay un total válido para mostrar los indicadores.");
+    }
+    if (!Array.isArray(datos.por_mes) || datos.por_mes.length !== 12) {
+        throw new Error("La respuesta debe incluir los doce meses de 2025.");
+    }
+    if (!Array.isArray(datos.por_modalidad) || datos.por_modalidad.length === 0) {
+        throw new Error("No hay datos por modalidad para mostrar.");
+    }
+    if (!datos.modalidad_principal?.modalidad || !datos.mes_mas_denuncias?.nombre_mes) {
+        throw new Error("Faltan los indicadores de modalidad principal o mes máximo.");
+    }
+    const meses = datos.por_mes.map((fila) => Number(fila.mes));
+    if (new Set(meses).size !== 12 || meses.some((mes) => mes < 1 || mes > 12)) {
+        throw new Error("La respuesta no contiene los doce meses sin duplicados.");
+    }
+    for (const fila of datos.por_mes) {
+        if (!Number.isFinite(Number(fila.total)) || Number(fila.total) < 0) {
+            throw new Error("La respuesta contiene una cantidad mensual inválida.");
         }
+    }
+    for (const fila of datos.por_modalidad) {
+        if (
+            !Number.isFinite(Number(fila.total)) ||
+            Number(fila.total) < 0 ||
+            !Number.isFinite(Number(fila.porcentaje)) ||
+            Number(fila.porcentaje) < 0
+        ) {
+            throw new Error("La respuesta contiene datos de modalidad inválidos.");
+        }
+    }
+    const totalMensual = datos.por_mes.reduce((total, fila) => total + Number(fila.total), 0);
+    const totalModalidades = datos.por_modalidad.reduce(
+        (total, fila) => total + Number(fila.total),
+        0,
+    );
+    if (totalMensual !== datos.total_denuncias || totalModalidades !== datos.total_denuncias) {
+        throw new Error("Los totales mensuales o por modalidad no coinciden con el total general.");
     }
 }
 
@@ -55,83 +92,90 @@ function crearGrafico(id, tipo, etiquetas, valores, titulo) {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { display: false },
+                legend: { display: tipo === "doughnut" },
             },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: { precision: 0 },
-                },
-            },
+            scales:
+                tipo === "doughnut"
+                    ? {}
+                    : {
+                          y: {
+                              beginAtZero: true,
+                              ticks: { precision: 0 },
+                          },
+                      },
         },
     });
 }
 
-async function actualizarDashboard() {
+function limpiarGraficos() {
     for (const grafico of graficos) {
         grafico.destroy();
     }
     graficos = [];
+}
+
+function renderizarDashboard(datos) {
+    validarDatos(datos);
+    if (typeof Chart === "undefined") {
+        throw new Error("No se pudo cargar Chart.js para dibujar los indicadores.");
+    }
+
+    limpiarGraficos();
+    valoresKPI.total.textContent = datos.total_denuncias.toLocaleString("es-PE");
+    valoresKPI.modalidad.textContent =
+        `${datos.modalidad_principal.modalidad} ` +
+        `(${datos.modalidad_principal.porcentaje}%)`;
+    valoresKPI.mes.textContent =
+        `${datos.mes_mas_denuncias.nombre_mes}: ` +
+        `${Number(datos.mes_mas_denuncias.total).toLocaleString("es-PE")}`;
+
+    graficos = [
+        crearGrafico(
+            "chart-total",
+            "bar",
+            ["2025"],
+            [datos.total_denuncias],
+            "Total de denuncias",
+        ),
+        crearGrafico(
+            "chart-mes",
+            "line",
+            datos.por_mes.map((fila) => fila.nombre_mes),
+            datos.por_mes.map((fila) => fila.total),
+            "Denuncias por mes",
+        ),
+        crearGrafico(
+            "chart-modalidad",
+            "bar",
+            datos.por_modalidad.map(
+                (fila) => `${fila.modalidad} (${fila.porcentaje}%)`,
+            ),
+            datos.por_modalidad.map((fila) => fila.total),
+            "Denuncias por modalidad",
+        ),
+    ];
+    mostrarEstado("Indicadores actualizados desde la base de datos.", "exito");
+}
+
+export async function actualizarDashboard() {
     botonActualizar.disabled = true;
     mostrarEstado("Consultando indicadores en la base de datos...");
 
     try {
-        if (typeof Chart === "undefined") {
-            throw new Error("No se pudo cargar Chart.js para dibujar los indicadores.");
-        }
-
         const datos = await getDashboardData();
-        validarDatos(datos);
-
-        graficos = [
-            crearGrafico(
-                "chart-total",
-                "bar",
-                ["Total"],
-                [datos.total_denuncias],
-                "Denuncias",
-            ),
-            crearGrafico(
-                "chart-sector",
-                "bar",
-                datos.por_sector.map((fila) => fila.sector),
-                datos.por_sector.map((fila) => fila.total),
-                "Denuncias por sector",
-            ),
-            crearGrafico(
-                "chart-tipo",
-                "bar",
-                datos.por_tipo_delito.map((fila) => fila.tipo_delito),
-                datos.por_tipo_delito.map((fila) => fila.total),
-                "Denuncias por tipo de delito",
-            ),
-            crearGrafico(
-                "chart-mes",
-                "line",
-                datos.por_mes.map((fila) => fila.mes),
-                datos.por_mes.map((fila) => fila.total),
-                "Denuncias por mes",
-            ),
-            crearGrafico(
-                "chart-hora",
-                "line",
-                datos.por_hora.map((fila) => String(fila.hora)),
-                datos.por_hora.map((fila) => fila.total),
-                "Denuncias por hora",
-            ),
-        ];
-        mostrarEstado("Indicadores actualizados desde la base de datos.", "exito");
+        renderizarDashboard(datos);
+        return true;
     } catch (error) {
+        limpiarGraficos();
         const mensaje =
             error instanceof Error
                 ? error.message
                 : "No se pudieron consultar los indicadores.";
         mostrarEstado(mensaje, "error");
+        return false;
     } finally {
         botonActualizar.disabled = false;
     }
 }
 
 botonActualizar.addEventListener("click", actualizarDashboard);
-document.addEventListener("datamart:actualizar", actualizarDashboard);
-actualizarDashboard();

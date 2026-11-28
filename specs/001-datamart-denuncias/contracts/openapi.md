@@ -1,45 +1,48 @@
-# Contratos de API
+# Contrato de API mensual
 
 ## POST `/upload`
 
-Entrada: archivo multipart/form-data llamado `file`.
+Entrada multipart/form-data con el archivo CSV `file`.
 
-Salida: `nombre_archivo`, `filas_recibidas`, `filas_validas` y `vista_previa`.
+Salida: `lote_id`, `nombre_archivo`, `filas_recibidas`.
 
 ## POST `/validate`
 
-Entrada: identificación del lote generado por `/upload`.
+Entrada JSON: `{"lote_id": "<sha256>"}`.
 
-Salida válida:
-- `valido: true`
-- `filas_validas`
-- `vista_previa` de diez filas como máximo
-- mensaje de éxito
+Salida válida: `valido`, `filas_validas`, mensaje y vista previa (hasta diez filas con
+columnas obligatorias solamente).
 
-Salida inválida:
-- `valido: false`
-- lista `errores` con `fila` y `problema`
+Salida inválida: `valido: false` y `errores`, cada uno con `fila` y `problema`. No se
+guarda ninguna fila en staging.
 
 ## POST `/etl`
 
-Entrada: `lote_id`.
-
-Salida: dimensiones nuevas, filas insertadas y filas reutilizadas.
-
-Ante fallo transaccional no debe confirmar inserts parciales.
-
-## GET `/kpis`
+Entrada JSON: `{"lote_id": "<sha256>"}`.
 
 Salida:
-- `total_denuncias`
-- `por_sector`
-- `por_tipo_delito`
-- `por_mes`
-- `por_hora`
 
-Ante inaccesibilidad o fallo de base, la respuesta debe indicar error.
+```json
+{
+  "mensaje": "La integración ETL terminó correctamente.",
+  "filas_insertadas": 0,
+  "filas_actualizadas": 0,
+  "filas_descartadas_filtro": 0
+}
+```
 
-## GET `/dashboard`
+La integración aplica upsert por clave compuesta y confirma staging, dimensiones y hechos
+dentro de una transacción.
 
-Salida: datos preparados para cinco gráficos. Ante una falla conserva el estado de error
-y no entrega datos de muestra ni valores fijos.
+## GET `/kpis` y GET `/dashboard`
+
+Ambos consultan únicamente el modelo persistido y devuelven:
+
+- `anio`, `total_denuncias`;
+- `por_mes`: doce elementos con `mes`, `nombre_mes` y `total`;
+- `por_modalidad`: `modalidad`, `total` y `porcentaje`;
+- `modalidad_principal`: modalidad, total y porcentaje;
+- `mes_mas_denuncias`: mes, nombre y total.
+
+Si faltan meses, no hay cantidades positivas o falla la consulta, se responde con un error
+explícito; no se devuelven series prefijadas.

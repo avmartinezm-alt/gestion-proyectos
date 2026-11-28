@@ -77,56 +77,106 @@
         </section>
 
         <section class="dashboard" aria-labelledby="titulo-dashboard">
-            <div class="titulo-seccion">
-                <div>
-                    <p class="sobrelinea">KPIS</p>
-                    <h2 id="titulo-dashboard">Indicadores</h2>
+            <header class="dashboard-header">
+                <div class="dashboard-heading">
+                    <p class="sobrelinea">Datamart Denuncias SJL</p>
+                    <h2 id="titulo-dashboard">DASHBOARD</h2>
+                    <p id="range-years" class="rango-anios"></p>
                 </div>
-                <label class="filtro-anio" for="year-filter">
-                    Año
-                    <select id="year-filter">
-                        <option value="">Todos los años</option>
-                    </select>
-                </label>
-                <button id="refresh-dashboard" class="boton-secundario" type="button">
-                    Actualizar indicadores
-                </button>
-            </div>
-            <p id="dashboard-status" class="mensaje" role="status" aria-live="polite"></p>
-            <p id="range-years" class="rango-anios"></p>
-            <div class="tarjetas">
-                <article class="tarjeta">
-                    <span>Total de denuncias</span>
-                    <strong id="kpi-total">—</strong>
-                    <small id="kpi-total-contexto">—</small>
+                <div class="dashboard-controls">
+                    <label class="filtro-anio" for="year-filter">
+                        Selecciona por año
+                        <select id="year-filter">
+                            <option value="">Todos los años</option>
+                        </select>
+                    </label>
+                    <button id="refresh-dashboard" class="boton-actualizar" type="button">
+                        Actualizar indicadores
+                    </button>
+                </div>
+            </header>
+            <p id="dashboard-status" class="mensaje dashboard-status" role="status" aria-live="polite"></p>
+            <div class="kpi-grid">
+                <article class="tarjeta kpi-card" id="card-total">
+                    <span class="kpi-icono" aria-hidden="true">📊</span>
+                    <div class="kpi-copy">
+                        <span>Total de denuncias</span>
+                        <strong id="kpi-total">Cargando</strong>
+                        <small id="kpi-total-contexto"></small>
+                    </div>
                 </article>
-                <article class="tarjeta">
-                    <span>Modalidad principal</span>
-                    <strong id="kpi-modalidad-principal">—</strong>
-                    <small id="kpi-modalidad-general">—</small>
+                <article class="tarjeta kpi-card" id="card-modalidad">
+                    <span class="kpi-icono" aria-hidden="true">🏷️</span>
+                    <div class="kpi-copy">
+                        <span>Modalidad principal</span>
+                        <strong id="kpi-modalidad-principal">Cargando</strong>
+                        <small id="kpi-modalidad-general"></small>
+                    </div>
                 </article>
-                <article class="tarjeta">
-                    <span>Mes con más denuncias</span>
-                    <strong id="kpi-mes-maximo">—</strong>
-                    <small id="kpi-mes-general">—</small>
+                <article class="tarjeta kpi-card" id="card-mes">
+                    <span class="kpi-icono" aria-hidden="true">📅</span>
+                    <div class="kpi-copy">
+                        <span>Mes con más denuncias</span>
+                        <strong id="kpi-mes-maximo">Cargando</strong>
+                        <small id="kpi-mes-general"></small>
+                    </div>
                 </article>
-                <article class="tarjeta">
-                    <span>Año con más denuncias</span>
-                    <strong id="kpi-anio-maximo">—</strong>
+                <article class="tarjeta kpi-card" id="card-anio">
+                    <span class="kpi-icono" aria-hidden="true">🏆</span>
+                    <div class="kpi-copy">
+                        <span>Año con más denuncias</span>
+                        <strong id="kpi-anio-maximo">Cargando</strong>
+                        <small id="kpi-anio-contexto"></small>
+                    </div>
                 </article>
             </div>
             <div class="rejilla-graficos">
                 <article class="panel grafico">
-                    <h3>Denuncias por año</h3>
-                    <canvas id="chart-total" aria-label="Gráfico de denuncias por año"></canvas>
+                    <h3>Modalidad principal y participación</h3>
+                    <p id="donut-summary" class="grafico-detalle"></p>
+                    <div class="lienzo-grafico lienzo-dona">
+                        <canvas id="chart-modalidad-dona" aria-label="Participación por modalidad; el centro indica el porcentaje de la modalidad principal"></canvas>
+                    </div>
+                    <p id="status-modalidad-dona" class="estado-grafico" role="status"></p>
                 </article>
                 <article class="panel grafico">
-                    <h3>Tendencia mensual</h3>
-                    <canvas id="chart-mes" aria-label="Tendencia mensual de denuncias por año"></canvas>
+                    <h3>Participación de cada año</h3>
+                    <p id="year-pie-summary" class="grafico-detalle"></p>
+                    <div class="lienzo-grafico">
+                        <canvas id="chart-anual" aria-label="Gráfico circular de participación de cada año en el total general"></canvas>
+                    </div>
+                    <p id="status-anual" class="estado-grafico" role="status"></p>
                 </article>
                 <article class="panel grafico">
                     <h3>Denuncias por modalidad</h3>
-                    <canvas id="chart-modalidad" aria-label="Gráfico de denuncias por modalidad"></canvas>
+                    <p id="status-modalidad-barras" class="estado-grafico" role="status"></p>
+                    <div class="lienzo-grafico lienzo-barras">
+                        <canvas id="chart-modalidad-barras" aria-label="Barras horizontales de denuncias y porcentaje por modalidad"></canvas>
+                    </div>
+                </article>
+                <article class="panel grafico grafico-tendencia">
+                    <h3>Tendencia mensual</h3>
+                    <p id="trend-summary" class="grafico-detalle"></p>
+                    <div class="lienzo-grafico lienzo-tendencia">
+                        <canvas id="chart-mensual" aria-label="Tendencia mensual con media móvil de tres meses y regresión lineal histórica"></canvas>
+                    </div>
+                    <p class="nota-tendencia">Tendencia lineal histórica</p>
+                    <p id="status-tendencia" class="estado-grafico" role="status"></p>
+                </article>
+                <article class="panel grafico grafico-variacion">
+                    <h3>Variación interanual por mes</h3>
+                    <p id="variation-summary" class="grafico-detalle"></p>
+                    <div class="lienzo-grafico lienzo-variacion">
+                        <canvas id="chart-variacion" aria-label="Variación porcentual interanual por mes; valores positivos y negativos"></canvas>
+                    </div>
+                    <p id="status-variacion" class="estado-grafico" role="status"></p>
+                </article>
+                <article class="panel grafico grafico-calor">
+                    <h3>Mapa de calor: año y mes</h3>
+                    <p id="heatmap-summary" class="grafico-detalle"></p>
+                    <div id="heatmap" class="heatmap" aria-label="Mapa de calor de denuncias por año y mes"></div>
+                    <div id="heatmap-legend" class="heatmap-legend" aria-label="Escala de denuncias"></div>
+                    <p id="status-heatmap" class="estado-grafico" role="status"></p>
                 </article>
             </div>
         </section>

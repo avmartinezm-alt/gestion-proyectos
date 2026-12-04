@@ -664,3 +664,58 @@ th {
         flex-direction: column;
     }
 }
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+.powerbi-seccion {
+    margin-top: 2.5rem;
+    min-width: 0;
+}
+
+.powerbi-encabezado {
+    text-align: center;
+    margin-bottom: 1.25rem;
+}
+
+.powerbi-encabezado h2 {
+    margin-bottom: 0;
+}
+
+.powerbi-marco {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    margin-inline: auto;
+    height: clamp(480px, 62vw, 720px);
+    border: 1px solid #dfe6ef;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: #f8fafc;
+}
+
+.powerbi-marco iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: block;
+}
+
+@media (max-width: 680px) {
+    .powerbi-seccion {
+        padding: 1rem;
+    }
+
+    .powerbi-marco {
+        height: 520px;
+        border-radius: 0.5rem;
+    }
+}

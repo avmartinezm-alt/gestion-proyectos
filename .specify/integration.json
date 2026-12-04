@@ -2,14 +2,14 @@
   "version": "1.4.1.dev0",
   "integration_state_schema": 1,
   "installed_integrations": [
-    "cursor-agent"
+    "copilot"
   ],
   "integration_settings": {
-    "cursor-agent": {
+    "copilot": {
       "script": "ps",
       "invoke_separator": "-"
     }
   },
-  "integration": "cursor-agent",
-  "default_integration": "cursor-agent"
+  "integration": "copilot",
+  "default_integration": "copilot"
 }

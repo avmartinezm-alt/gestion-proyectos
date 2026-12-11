@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Estacionalidad histórica de denuncias por modalidad y mes.">
+    <title>Estacionalidad por modalidad</title>
+    <link rel="stylesheet" href="/css/estacionalidad.css">
+    <script type="module" src="/js/estacionalidad.js"></script>
+</head>
+
+<body>
+    <header class="encabezado">
+        <div class="contenedor">
+            <p class="sobrelinea">Datamart Denuncias SJL</p>
+            <h1>Estacionalidad por modalidad</h1>
+            <nav class="navegacion-encabezado" aria-label="Navegación principal">
+                <a class="enlace-encabezado enlace-dashboard" href="index.html">
+                    <span class="icono-enlace" aria-hidden="true">←</span>Volver al dashboard
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="contenedor">
+        <section class="panel" aria-labelledby="titulo-mapa">
+            <h2 id="titulo-mapa">Comportamiento mensual por modalidad</h2>
+            <p class="aviso" role="note">
+                Índice calculado con años completos. Un valor mayor a 1 indica un mes por encima del promedio de esa
+                modalidad. Describe el comportamiento histórico; no es un pronóstico.
+            </p>
+            <p id="estado" class="estado" role="status" aria-live="polite">Cargando estacionalidad…</p>
+            <p id="anios" class="anios" hidden></p>
+            <div id="resultados" hidden>
+                <div class="desplazamiento-mapa" tabindex="0" aria-label="Mapa de calor desplazable horizontalmente">
+                    <div id="mapa" class="mapa" role="grid" aria-label="Índice de estacionalidad por modalidad y mes">
+                    </div>
+                </div>
+                <div class="leyenda" aria-label="Resaltar categoría del índice">
+                    <button class="leyenda-boton" type="button" data-categoria="bajo" aria-pressed="false">
+                        <i class="muestra fria" aria-hidden="true"></i>Por debajo de 1
+                    </button>
+                    <button class="leyenda-boton" type="button" data-categoria="igual" aria-pressed="false">
+                        <i class="muestra neutra" aria-hidden="true"></i>Igual a 1
+                    </button>
+                    <button class="leyenda-boton" type="button" data-categoria="alto" aria-pressed="false">
+                        <i class="muestra calida" aria-hidden="true"></i>Por encima de 1
+                    </button>
+                </div>
+                <p id="estado-filtro" class="estado-filtro" role="status" aria-live="polite"></p>
+                <section class="resumenes" aria-labelledby="titulo-resumenes">
+                    <h2 id="titulo-resumenes">Meses con mayor índice por modalidad</h2>
+                    <ul id="resumen-modalidades"></ul>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <footer class="pie">
+        <div class="contenedor">Datamart Denuncias SJL</div>
+    </footer>
+</body>
+
+</html>

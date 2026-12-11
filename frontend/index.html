@@ -18,6 +18,11 @@
         <div class="contenedor">
             <p class="sobrelinea">Datamart</p>
             <h1>Datamart Denuncias SJL</h1>
+            <nav class="navegacion-encabezado" aria-label="Navegación principal">
+                <a class="enlace-encabezado enlace-estacionalidad" href="estacionalidad.html">
+                    <span class="icono-enlace" aria-hidden="true">➜</span>Ver estacionalidad
+                </a>
+            </nav>
             <p class="aviso-ficticio" role="note">
                 Data Mart de Seguridad Ciudadana para el análisis y prevención de delitos en el distrito de San Juan de
                 Lurigancho, Lima
@@ -179,6 +184,112 @@
                     <p id="status-heatmap" class="estado-grafico" role="status"></p>
                 </article>
             </div>
+        </section>
+
+        <section class="panel modelo-estrella" aria-labelledby="titulo-modelo-estrella">
+            <h2 id="titulo-modelo-estrella">Modelo estrella</h2>
+            <div class="modelo-diagrama-contenedor" tabindex="0"
+                aria-label="Diagrama desplazable horizontalmente del modelo estrella">
+                <svg class="modelo-diagrama" viewBox="0 0 1280 760" role="img"
+                    aria-labelledby="modelo-svg-titulo modelo-svg-descripcion">
+                    <title id="modelo-svg-titulo">Modelo estrella del datamart de denuncias</title>
+                    <desc id="modelo-svg-descripcion">
+                        La tabla de hechos fact_denuncia_mensual se relaciona con las dimensiones de tiempo,
+                        ubicación y modalidad. staging_denuncias aparece aparte, sin relaciones.
+                    </desc>
+                    <defs>
+                        <marker id="flecha-hecho" viewBox="0 0 10 10" refX="9" refY="5"
+                            markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                            <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155" />
+                        </marker>
+                    </defs>
+
+                    <g class="modelo-relaciones" aria-hidden="true">
+                        <path d="M 370 165 L 430 315" fill="none" stroke="#334155" stroke-width="3"
+                            marker-end="url(#flecha-hecho)" />
+                        <path d="M 910 155 L 850 315" fill="none" stroke="#334155" stroke-width="3"
+                            marker-end="url(#flecha-hecho)" />
+                        <path d="M 370 445 L 430 425" fill="none" stroke="#334155" stroke-width="3"
+                            marker-end="url(#flecha-hecho)" />
+                        <g class="modelo-cardinalidad">
+                            <text x="382" y="195" fill="#172033">1</text>
+                            <text x="415" y="297" fill="#172033">N</text>
+                            <text x="898" y="190" fill="#172033">1</text>
+                            <text x="865" y="297" fill="#172033">N</text>
+                            <text x="385" y="440" fill="#172033">1</text>
+                            <text x="414" y="430" fill="#172033">N</text>
+                        </g>
+                    </g>
+
+                    <g class="modelo-tabla modelo-dimension">
+                        <rect x="40" y="65" width="330" height="200" rx="12" fill="#fff" stroke="#cbd5e1" />
+                        <path d="M 52 65 H 358 Q 370 65 370 77 V 117 H 40 V 77 Q 40 65 52 65 Z"
+                            fill="#102b50" />
+                        <text x="60" y="99" fill="#fff" class="modelo-titulo-tabla">dim_tiempo</text>
+                        <text x="60" y="153" fill="#172033" class="modelo-campo">id_tiempo <tspan fill="#31465f">(PK)</tspan></text>
+                        <text x="60" y="183" fill="#172033" class="modelo-campo">anio</text>
+                        <text x="60" y="213" fill="#172033" class="modelo-campo">mes</text>
+                        <text x="60" y="243" fill="#172033" class="modelo-campo">nombre_mes</text>
+                    </g>
+
+                    <g class="modelo-tabla modelo-dimension">
+                        <rect x="910" y="65" width="330" height="170" rx="12" fill="#fff" stroke="#cbd5e1" />
+                        <path d="M 922 65 H 1228 Q 1240 65 1240 77 V 117 H 910 V 77 Q 910 65 922 65 Z"
+                            fill="#102b50" />
+                        <text x="930" y="99" fill="#fff" class="modelo-titulo-tabla">dim_ubicacion</text>
+                        <text x="930" y="153" fill="#172033" class="modelo-campo">id_ubicacion <tspan fill="#31465f">(PK)</tspan></text>
+                        <text x="930" y="183" fill="#172033" class="modelo-campo">ubigeo</text>
+                        <text x="930" y="213" fill="#172033" class="modelo-campo">distrito</text>
+                    </g>
+
+                    <g class="modelo-tabla modelo-hechos">
+                        <rect x="430" y="245" width="420" height="230" rx="12" fill="#fff" stroke="#cbd5e1" />
+                        <path d="M 442 245 H 838 Q 850 245 850 257 V 300 H 430 V 257 Q 430 245 442 245 Z"
+                            fill="#126b70" />
+                        <text x="450" y="282" fill="#fff" class="modelo-titulo-tabla">fact_denuncia_mensual</text>
+                        <text x="455" y="337" fill="#172033" class="modelo-campo">id_tiempo <tspan fill="#31465f">(PK, FK)</tspan></text>
+                        <text x="455" y="373" fill="#172033" class="modelo-campo">id_ubicacion <tspan fill="#31465f">(PK, FK)</tspan></text>
+                        <text x="455" y="409" fill="#172033" class="modelo-campo">id_modalidad <tspan fill="#31465f">(PK, FK)</tspan></text>
+                        <text x="455" y="445" fill="#172033" class="modelo-campo">cantidad <tspan fill="#31465f">(medida)</tspan></text>
+                    </g>
+
+                    <g class="modelo-tabla modelo-dimension">
+                        <rect x="40" y="375" width="330" height="140" rx="12" fill="#fff" stroke="#cbd5e1" />
+                        <path d="M 52 375 H 358 Q 370 375 370 387 V 427 H 40 V 387 Q 40 375 52 375 Z"
+                            fill="#102b50" />
+                        <text x="60" y="409" fill="#fff" class="modelo-titulo-tabla">dim_modalidad</text>
+                        <text x="60" y="463" fill="#172033" class="modelo-campo">id_modalidad <tspan fill="#31465f">(PK)</tspan></text>
+                        <text x="60" y="493" fill="#172033" class="modelo-campo">modalidad</text>
+                    </g>
+
+                    <g class="modelo-tabla modelo-staging">
+                        <rect x="910" y="335" width="330" height="380" rx="12" fill="#fff" stroke="#cbd5e1" />
+                        <path d="M 922 335 H 1228 Q 1240 335 1240 347 V 405 H 910 V 347 Q 910 335 922 335 Z"
+                            fill="#475569" />
+                        <text x="930" y="366" fill="#fff" class="modelo-titulo-tabla">staging_denuncias</text>
+                        <text x="930" y="390" fill="#fff" class="modelo-subtitulo-staging">
+                            Zona de validación (no se usa en reportes)
+                        </text>
+                        <text x="930" y="435" fill="#172033" class="modelo-campo-staging">staging_id <tspan fill="#31465f">(PK)</tspan></text>
+                        <text x="930" y="461" fill="#172033" class="modelo-campo-staging">lote_id</text>
+                        <text x="930" y="487" fill="#172033" class="modelo-campo-staging">fila_csv</text>
+                        <text x="930" y="513" fill="#172033" class="modelo-campo-staging">anio</text>
+                        <text x="930" y="539" fill="#172033" class="modelo-campo-staging">mes</text>
+                        <text x="930" y="565" fill="#172033" class="modelo-campo-staging">ubigeo</text>
+                        <text x="930" y="591" fill="#172033" class="modelo-campo-staging">distrito</text>
+                        <text x="930" y="617" fill="#172033" class="modelo-campo-staging">modalidad</text>
+                        <text x="930" y="643" fill="#172033" class="modelo-campo-staging">cantidad</text>
+                        <text x="930" y="669" fill="#172033" class="modelo-campo-staging">estado</text>
+                        <text x="930" y="695" fill="#172033" class="modelo-campo-staging">fecha_carga</text>
+                    </g>
+                </svg>
+            </div>
+            <p class="modelo-claves">
+                PK compuesta: id_tiempo + id_ubicacion + id_modalidad. Medida: cantidad.
+            </p>
+            <p class="modelo-leyenda">
+                Hechos: qué se mide. Dimensiones: cómo se analiza. Staging: validación previa a la carga.
+            </p>
         </section>
 
         <section class="panel powerbi-seccion" aria-labelledby="titulo-powerbi">

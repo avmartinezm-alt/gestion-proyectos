@@ -115,7 +115,7 @@ label {
     background: #0c555a;
 }
 
-.entrada-archivo:focus-visible + .boton-archivo {
+.entrada-archivo:focus-visible+.boton-archivo {
     outline: 3px solid #f4c95d;
     outline-offset: 2px;
 }
@@ -184,7 +184,7 @@ button:disabled {
     display: none;
 }
 
-.lista-errores li + li {
+.lista-errores li+li {
     margin-top: 0.35rem;
 }
 
@@ -335,7 +335,7 @@ th {
     min-width: 0;
 }
 
-.kpi-copy > span {
+.kpi-copy>span {
     display: block;
     color: #394b60;
     font-size: 0.85rem;
@@ -372,27 +372,27 @@ th {
     min-width: 0;
 }
 
-.rejilla-graficos > .grafico:has(#chart-modalidad-dona) {
+.rejilla-graficos>.grafico:has(#chart-modalidad-dona) {
     order: 1;
 }
 
-.rejilla-graficos > .grafico:has(#chart-anual) {
+.rejilla-graficos>.grafico:has(#chart-anual) {
     order: 2;
 }
 
-.rejilla-graficos > .grafico:has(#chart-modalidad-barras) {
+.rejilla-graficos>.grafico:has(#chart-modalidad-barras) {
     order: 3;
 }
 
-.rejilla-graficos > .grafico-variacion {
+.rejilla-graficos>.grafico-variacion {
     order: 4;
 }
 
-.rejilla-graficos > .grafico-tendencia {
+.rejilla-graficos>.grafico-tendencia {
     order: 5;
 }
 
-.rejilla-graficos > .grafico-calor {
+.rejilla-graficos>.grafico-calor {
     order: 6;
 }
 
@@ -553,6 +553,7 @@ th {
 }
 
 @media (max-width: 680px) {
+
     .controles-carga,
     .dashboard-controls {
         align-items: stretch;
@@ -564,7 +565,7 @@ th {
     }
 
     .dashboard-controls,
-    .dashboard-controls > *,
+    .dashboard-controls>*,
     .filtro-anio select {
         width: 100%;
     }
@@ -644,11 +645,19 @@ th {
 }
 
 @keyframes latir {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.04); }
+
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.04);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {
@@ -718,4 +727,185 @@ th {
         height: 520px;
         border-radius: 0.5rem;
     }
+}
+
+.encabezado nav,
+.navegacion-encabezado {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 1rem;
+}
+
+.encabezado nav a,
+.enlace-encabezado {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.55rem 1rem;
+    border: 1px solid #d5e0eb;
+    border-radius: 0.65rem;
+    color: #102b50;
+    background: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 5px 16px rgb(0 0 0 / 18%);
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        box-shadow 150ms ease,
+        transform 150ms ease;
+}
+
+.encabezado nav a:hover,
+.enlace-encabezado:hover {
+    border-color: #93c5fd;
+    color: #102b50;
+    background: #dbeafe;
+    box-shadow: 0 7px 18px rgb(0 0 0 / 24%);
+    transform: translateY(-1px);
+}
+
+.encabezado nav a:active,
+.enlace-encabezado:active {
+    box-shadow: 0 2px 6px rgb(0 0 0 / 18%);
+    transform: translateY(0);
+}
+
+.encabezado nav a:focus-visible,
+.enlace-encabezado:focus-visible {
+    outline: 3px solid #f4c95d;
+    outline-offset: 3px;
+}
+
+.icono-enlace {
+    display: grid;
+    flex: 0 0 1.65rem;
+    width: 1.65rem;
+    height: 1.65rem;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    background: #126b70;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+@media (max-width: 680px) {
+
+    .encabezado nav,
+    .encabezado nav a,
+    .navegacion-encabezado,
+    .enlace-encabezado {
+        width: 100%;
+    }
+}
+
+.modelo-estrella {
+    min-width: 0;
+    margin-top: 2.5rem;
+}
+
+.modelo-estrella h2 {
+    margin-bottom: 1rem;
+}
+
+.modelo-diagrama-contenedor {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    border: 1px solid #dfe6ef;
+    border-radius: 0.65rem;
+    background: #fff;
+}
+
+.modelo-diagrama-contenedor:focus-visible {
+    outline: 3px solid #f4c95d;
+    outline-offset: 3px;
+}
+
+.modelo-diagrama {
+    display: block;
+    width: 100%;
+    min-width: 940px;
+    height: auto;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.modelo-tabla > rect {
+    fill: #fff;
+    stroke: #cbd5e1;
+    stroke-width: 2;
+}
+
+.modelo-dimension .modelo-cabecera {
+    fill: #102b50;
+}
+
+.modelo-hechos .modelo-cabecera {
+    fill: #126b70;
+}
+
+.modelo-staging .modelo-cabecera {
+    fill: #475569;
+}
+
+.modelo-titulo-tabla {
+    fill: #fff;
+    font-size: 21px;
+    font-weight: 750;
+}
+
+.modelo-campo,
+.modelo-campo-staging {
+    fill: #172033;
+    font-size: 18px;
+}
+
+.modelo-campo-staging {
+    font-size: 16px;
+}
+
+.modelo-clave {
+    fill: #31465f;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.modelo-subtitulo-staging {
+    fill: #fff;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.modelo-relaciones path {
+    fill: none;
+    stroke: #334155;
+    stroke-width: 3;
+}
+
+.modelo-cardinalidad text {
+    font-size: 15px;
+    font-weight: 800;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: #fff;
+    stroke-linejoin: round;
+    stroke-width: 5px;
+}
+
+.modelo-claves {
+    margin: 1.25rem 0 0.25rem;
+    color: #31465f;
+    font-size: 0.9rem;
+    font-weight: 650;
+    line-height: 1.6;
+}
+
+.modelo-leyenda {
+    margin: 0.25rem 0 0;
+    color: #263d56;
+    font-size: 0.95rem;
+    line-height: 1.6;
 }

@@ -13,6 +13,11 @@ from app.services.carga import (
     eliminar_lote,
 )
 from app.services.etl import ETLError, LoteStagingNoEncontrado, ejecutar_etl
+from app.services.estacionalidad import (
+    EstacionalidadError,
+    EstacionalidadResultado,
+    obtener_estacionalidad,
+)
 from app.services.kpis import KPIError, KPIResultado, obtener_kpis
 from app.services.staging import (
     StagingConflictError,
@@ -221,4 +226,22 @@ def get_dashboard(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="No fue posible consultar los datos del dashboard.",
+        ) from exc
+
+
+@router.get("/estacionalidad", tags=["Estacionalidad"])
+def get_estacionalidad(
+    session: Session = Depends(get_db),
+) -> EstacionalidadResultado:
+    try:
+        return obtener_estacionalidad(session)
+    except EstacionalidadError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="No fue posible consultar la estacionalidad en la base de datos.",
         ) from exc
